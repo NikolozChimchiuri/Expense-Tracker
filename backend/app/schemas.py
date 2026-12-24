@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date as dt_date, datetime
 from typing import Optional, List, Literal
 from pydantic import BaseModel, EmailStr, Field
 
@@ -46,7 +46,7 @@ class TransactionBase(BaseModel):
     amount: float = Field(..., gt=0)
     category: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field("", max_length=500)
-    date: date = Field(default_factory=date.today)
+    date: dt_date = Field(default_factory=dt_date.today)
     receipt_url: Optional[str] = None
 
 
@@ -59,7 +59,7 @@ class TransactionUpdate(BaseModel):
     amount: Optional[float] = Field(None, gt=0)
     category: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = Field(None, max_length=500)
-    date: Optional[date] = None
+    date: Optional[dt_date] = None
     receipt_url: Optional[str] = None
 
 
@@ -95,7 +95,7 @@ class SavingsGoalCreate(BaseModel):
     target_amount: float = Field(..., gt=0)
     saved_amount: float = Field(0.0, ge=0)
     icon: str = "🎯"
-    deadline: Optional[date] = None
+    deadline: Optional[dt_date] = None
 
 
 class SavingsGoalTopUp(BaseModel):
@@ -109,7 +109,7 @@ class SavingsGoalOut(BaseModel):
     saved_amount: float
     percent_complete: float = 0.0
     icon: str
-    deadline: Optional[date] = None
+    deadline: Optional[dt_date] = None
     created_at: datetime
 
     class Config:
@@ -122,7 +122,7 @@ class RecurringCreate(BaseModel):
     category: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = ""
     frequency: Literal["daily", "weekly", "monthly", "yearly"] = "monthly"
-    next_run_date: date = Field(default_factory=date.today)
+    next_run_date: dt_date = Field(default_factory=dt_date.today)
 
 
 class RecurringOut(RecurringCreate):
