@@ -1,138 +1,151 @@
-from typing import Optional, List
-from datetime import datetime
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from datetime import date
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
-from sqlalchemy import extract
-
-from .. import models, schemas, auth
+from ..auth import get_current_user
 from ..database import get_db
+from ..models import Transaction, User
+from ..schemas import TransactionCreate, TransactionOut, TransactionUpdate
+from ..services.storage import storage_service
 
-router = APIRouter(prefix="/api/transactions", tags=["transactions"])
-
-
-def _get_owned_transaction(db: Session, user: models.User, transaction_id: int) -> models.Transaction:
-    tx = (
-        db.query(models.Transaction)
-        .filter(models.Transaction.id == transaction_id, models.Transaction.user_id == user.id)
-        .first()
-    )
-    if not tx:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="ტრანზაქცია ვერ მოიძებნა")
-    return tx
+router = APIRouter()
 
 
-@router.post("", response_model=schemas.TransactionOut, status_code=status.HTTP_201_CREATED)
-def create_transaction(
-    payload: schemas.TransactionCreate,
+@router.get("", response_model=List[TransactionOut])
+def list_transactions(
+    type: Optional[str] = Query(None, pattern="^(income|expense)$"),
+    category: Optional[str] = None,
+    search: Optional[str] = None,
+    date_from: Optional[date] = None,
+    date_to: Optional[date] = None,
+    limit: int = Query(200, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth.get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    tx = models.Transaction(**payload.model_dump(), user_id=current_user.id)
+    query = db.query(Transaction).filter(Transaction.user_id == current_user.id)
+
+    if type:
+        query = query.filter(Transaction.type == type)
+    if category:
+        query = query.filter(Transaction.category == category)
+    if date_from:
+        query = query.filter(Transaction.date >= date_from)
+    if date_to:
+        query = query.filter(Transaction.date <= date_to)
+    if search:
+        pattern = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                Transaction.category.ilike(pattern),
+                Transaction.description.ilike(pattern),
+            )
+        )
+
+    return (
+        query.order_by(Transaction.date.desc(), Transaction.id.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+
+
+@router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
+def create_transaction(
+    payload: TransactionCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    tx = Transaction(
+        user_id=current_user.id,
+        type=payload.type,
+        amount=payload.amount,
+        category=payload.category.strip(),
+        description=(payload.description or "").strip(),
+        date=payload.date,
+        receipt_url=payload.receipt_url,
+    )
     db.add(tx)
     db.commit()
     db.refresh(tx)
     return tx
 
 
-@router.get("", response_model=List[schemas.TransactionOut])
-def list_transactions(
-    category: Optional[str] = None,
-    type: Optional[models.TransactionType] = None,
-    month: Optional[int] = None,
-    year: Optional[int] = None,
+@router.get("/{tx_id}", response_model=TransactionOut)
+def get_transaction(
+    tx_id: int,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth.get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    query = db.query(models.Transaction).filter(models.Transaction.user_id == current_user.id)
-
-    if category:
-        query = query.filter(models.Transaction.category == category)
-    if type:
-        query = query.filter(models.Transaction.type == type)
-    if month:
-        query = query.filter(extract("month", models.Transaction.date) == month)
-    if year:
-        query = query.filter(extract("year", models.Transaction.date) == year)
-
-    return query.order_by(models.Transaction.date.desc()).all()
-
-
-@router.get("/summary", response_model=schemas.Summary)
-def summary(
-    month: Optional[int] = None,
-    year: Optional[int] = None,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth.get_current_user),
-):
-    now = datetime.utcnow()
-    month = month or now.month
-    year = year or now.year
-
-    txs = (
-        db.query(models.Transaction)
-        .filter(
-            models.Transaction.user_id == current_user.id,
-            extract("month", models.Transaction.date) == month,
-            extract("year", models.Transaction.date) == year,
-        )
-        .all()
+    tx = (
+        db.query(Transaction)
+        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .first()
     )
-
-    total_income = sum(t.amount for t in txs if t.type == models.TransactionType.income)
-    total_expense = sum(t.amount for t in txs if t.type == models.TransactionType.expense)
-
-    by_category_map = {}
-    for t in txs:
-        if t.type == models.TransactionType.expense:
-            by_category_map[t.category] = by_category_map.get(t.category, 0) + t.amount
-
-    by_category = [
-        schemas.CategoryBreakdown(
-            category=cat,
-            total=total,
-            percentage=round((total / total_expense) * 100, 1) if total_expense else 0,
-        )
-        for cat, total in sorted(by_category_map.items(), key=lambda x: -x[1])
-    ]
-
-    budget = current_user.monthly_budget
-    budget_remaining = (budget - total_expense) if budget is not None else None
-    budget_exceeded = bool(budget is not None and total_expense > budget)
-
-    return schemas.Summary(
-        total_income=total_income,
-        total_expense=total_expense,
-        balance=total_income - total_expense,
-        monthly_budget=budget,
-        budget_remaining=budget_remaining,
-        budget_exceeded=budget_exceeded,
-        by_category=by_category,
-    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
+    return tx
 
 
-@router.put("/{transaction_id}", response_model=schemas.TransactionOut)
+@router.put("/{tx_id}", response_model=TransactionOut)
 def update_transaction(
-    transaction_id: int,
-    payload: schemas.TransactionUpdate,
+    tx_id: int,
+    payload: TransactionUpdate,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth.get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    tx = _get_owned_transaction(db, current_user, transaction_id)
-    for field, value in payload.model_dump(exclude_unset=True).items():
-        setattr(tx, field, value)
+    tx = (
+        db.query(Transaction)
+        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .first()
+    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
+
+    data = payload.model_dump(exclude_unset=True)
+    for key, value in data.items():
+        setattr(tx, key, value)
+
     db.commit()
     db.refresh(tx)
     return tx
 
 
-@router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transaction(
-    transaction_id: int,
+    tx_id: int,
     db: Session = Depends(get_db),
-    current_user: models.User = Depends(auth.get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    tx = _get_owned_transaction(db, current_user, transaction_id)
+    tx = (
+        db.query(Transaction)
+        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .first()
+    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
     db.delete(tx)
     db.commit()
     return None
+
+
+@router.post("/{tx_id}/receipt", response_model=TransactionOut)
+def upload_receipt(
+    tx_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    tx = (
+        db.query(Transaction)
+        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+        .first()
+    )
+    if not tx:
+        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
+
+    tx.receipt_url = storage_service.upload_file(file, folder=f"receipts/{current_user.id}")
+    db.commit()
+    db.refresh(tx)
+    return tx
