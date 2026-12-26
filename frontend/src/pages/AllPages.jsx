@@ -1328,14 +1328,3 @@ export function NotFoundPage() {
 }
 
 export { BudgetPage as BudgetsPage };
-
-export function ModulePage({ title = "Module" }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-slate-200">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="mt-2 text-sm text-slate-400">
-        ეს მოდული მალე დაემატება.
-      </p>
-    </div>
-  );
-}
