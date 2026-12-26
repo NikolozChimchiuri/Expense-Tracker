@@ -78,6 +78,7 @@ class Budget(Base):
     period = Column(String(20), default="monthly", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    month = Column(String, nullable=False, index=True)
 
     user = relationship("User", back_populates="budgets")
 
@@ -153,5 +154,5 @@ class UserPreferences(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="preferences")
-    
+
 SavingsGoal = FinancialGoal

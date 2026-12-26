@@ -128,8 +128,13 @@ export function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-txt-primary">ბოლო ტრანზაქციები</h3>
-            <Link to="/transactions" className="text-xs text-accent hover:underline">
+            <h3 className="font-semibold text-txt-primary">
+              ბოლო ტრანზაქციები
+            </h3>
+            <Link
+              to="/transactions"
+              className="text-xs text-accent hover:underline"
+            >
               ყველას ნახვა
             </Link>
           </div>
@@ -166,7 +171,9 @@ export function DashboardPage() {
 
         <Card>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-txt-primary">ბიუჯეტები და მიზნები</h3>
+            <h3 className="font-semibold text-txt-primary">
+              ბიუჯეტები და მიზნები
+            </h3>
             <Link to="/budgets" className="text-xs text-accent hover:underline">
               მართვა
             </Link>
@@ -174,15 +181,21 @@ export function DashboardPage() {
           <div className="space-y-4">
             <div className="p-3 rounded-lg bg-navy-700 border border-line flex justify-between text-sm">
               <span className="text-txt-secondary">აქტიური ბიუჯეტები</span>
-              <span className="text-txt-primary font-semibold">{budgets.length}</span>
+              <span className="text-txt-primary font-semibold">
+                {budgets.length}
+              </span>
             </div>
             <div className="p-3 rounded-lg bg-navy-700 border border-line flex justify-between text-sm">
               <span className="text-txt-secondary">ფინანსური მიზნები</span>
-              <span className="text-txt-primary font-semibold">{goals.length}</span>
+              <span className="text-txt-primary font-semibold">
+                {goals.length}
+              </span>
             </div>
             <div className="p-3 rounded-lg bg-navy-700 border border-line flex justify-between text-sm">
               <span className="text-txt-secondary">სულ ტრანზაქციები</span>
-              <span className="text-txt-primary font-semibold">{transactions.length}</span>
+              <span className="text-txt-primary font-semibold">
+                {transactions.length}
+              </span>
             </div>
           </div>
         </Card>
@@ -191,7 +204,10 @@ export function DashboardPage() {
   );
 }
 
-export function TransactionsPage({ filterType = "all", title = "ტრანზაქციები" }) {
+export function TransactionsPage({
+  filterType = "all",
+  title = "ტრანზაქციები",
+}) {
   const { transactions, loading, reload } = useFinanceData();
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -256,7 +272,10 @@ export function TransactionsPage({ filterType = "all", title = "ტრანზ�
       )}
 
       <Card>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-6 gap-3">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 md:grid-cols-6 gap-3"
+        >
           <input
             type="text"
             required
@@ -315,7 +334,9 @@ export function TransactionsPage({ filterType = "all", title = "ტრანზ�
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-sm text-txt-secondary">იტვირთება...</div>
+          <div className="p-8 text-center text-sm text-txt-secondary">
+            იტვირთება...
+          </div>
         ) : filtered.length === 0 ? (
           <div className="p-8 text-center text-sm text-txt-secondary">
             მონაცემები არ მოიძებნა
@@ -335,12 +356,20 @@ export function TransactionsPage({ filterType = "all", title = "ტრანზ�
               <tbody className="divide-y divide-line/60">
                 {filtered.map((item) => (
                   <tr key={item.id} className="hover:bg-navy-700/40 transition">
-                    <td className="py-3 px-4 font-medium text-txt-primary">{item.title}</td>
-                    <td className="py-3 px-4 text-txt-secondary">{item.category}</td>
-                    <td className="py-3 px-4 text-txt-secondary">{item.date}</td>
+                    <td className="py-3 px-4 font-medium text-txt-primary">
+                      {item.title}
+                    </td>
+                    <td className="py-3 px-4 text-txt-secondary">
+                      {item.category}
+                    </td>
+                    <td className="py-3 px-4 text-txt-secondary">
+                      {item.date}
+                    </td>
                     <td
                       className={`py-3 px-4 font-semibold ${
-                        item.type === "income" ? "text-emerald-400" : "text-rose-400"
+                        item.type === "income"
+                          ? "text-emerald-400"
+                          : "text-rose-400"
                       }`}
                     >
                       {item.type === "income" ? "+" : "-"}
@@ -393,7 +422,10 @@ export function BudgetsPage({ title = "ბიუჯეტები" }) {
     <div className="space-y-6">
       <PageHeader title={title} description="ხარჯების ლიმიტების დაგეგმვა" />
       <Card>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-4 gap-3">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 md:grid-cols-4 gap-3"
+        >
           <select
             value={form.category}
             onChange={(e) => setForm({ ...form, category: e.target.value })}
@@ -442,12 +474,14 @@ export function BudgetsPage({ title = "ბიუჯეტები" }) {
               pct >= 100
                 ? "bg-rose-500"
                 : pct >= 75
-                ? "bg-amber-500"
-                : "bg-accent";
+                  ? "bg-amber-500"
+                  : "bg-accent";
             return (
               <Card key={b.id} className="space-y-3">
                 <div className="flex justify-between items-center">
-                  <h3 className="font-semibold text-txt-primary">{b.category}</h3>
+                  <h3 className="font-semibold text-txt-primary">
+                    {b.category}
+                  </h3>
                   <button
                     onClick={() => handleDelete(b.id)}
                     className="text-xs text-rose-400 hover:underline"
@@ -460,7 +494,10 @@ export function BudgetsPage({ title = "ბიუჯეტები" }) {
                   <span>{limit.toFixed(2)} ₾</span>
                 </div>
                 <div className="w-full h-2 bg-navy-950 rounded-full overflow-hidden">
-                  <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
+                  <div
+                    className={`h-full ${barColor}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </Card>
             );
@@ -499,9 +536,15 @@ export function GoalsPage({ title = "ფინანსური მიზნე
 
   return (
     <div className="space-y-6">
-      <PageHeader title={title} description="დაგეგმეთ და აკონტროლეთ დანაზოგები" />
+      <PageHeader
+        title={title}
+        description="დაგეგმეთ და აკონტროლეთ დანაზოგები"
+      />
       <Card>
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <form
+          onSubmit={handleSubmit}
+          className="grid grid-cols-1 md:grid-cols-5 gap-3"
+        >
           <input
             type="text"
             required
@@ -516,7 +559,9 @@ export function GoalsPage({ title = "ფინანსური მიზნე
             required
             placeholder="სამიზნე (₾)"
             value={form.target_amount}
-            onChange={(e) => setForm({ ...form, target_amount: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, target_amount: e.target.value })
+            }
             className="px-3 py-2 rounded-lg bg-navy-950 border border-line text-sm"
           />
           <input
@@ -524,7 +569,9 @@ export function GoalsPage({ title = "ფინანსური მიზნე
             step="0.01"
             placeholder="არსებული (₾)"
             value={form.current_amount}
-            onChange={(e) => setForm({ ...form, current_amount: e.target.value })}
+            onChange={(e) =>
+              setForm({ ...form, current_amount: e.target.value })
+            }
             className="px-3 py-2 rounded-lg bg-navy-950 border border-line text-sm"
           />
           <input
@@ -546,7 +593,8 @@ export function GoalsPage({ title = "ფინანსური მიზნე
           goals.map((g) => {
             const target = Number(g.target_amount || 0);
             const current = Number(g.current_amount || 0);
-            const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0;
+            const pct =
+              target > 0 ? Math.min((current / target) * 100, 100) : 0;
             return (
               <Card key={g.id} className="space-y-3">
                 <div className="flex justify-between items-center">
@@ -563,7 +611,10 @@ export function GoalsPage({ title = "ფინანსური მიზნე
                   <span>{target.toFixed(2)} ₾</span>
                 </div>
                 <div className="w-full h-2 bg-navy-950 rounded-full overflow-hidden">
-                  <div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                  <div
+                    className="h-full bg-emerald-500"
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </Card>
             );
@@ -575,8 +626,14 @@ export function GoalsPage({ title = "ფინანსური მიზნე
 }
 
 export function AnalyticsPage({ title = "ანალიტიკა" }) {
-  const { transactions, totalIncome, totalExpense, balance, savingsRate, loading } =
-    useFinanceData();
+  const {
+    transactions,
+    totalIncome,
+    totalExpense,
+    balance,
+    savingsRate,
+    loading,
+  } = useFinanceData();
 
   const byCategory = transactions
     .filter((t) => t.type === "expense")
@@ -590,15 +647,32 @@ export function AnalyticsPage({ title = "ანალიტიკა" }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={title} description="ფინანსური სტატისტიკა და განაწილება" />
+      <PageHeader
+        title={title}
+        description="ფინანსური სტატისტიკა და განაწილება"
+      />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <MetricCard label="შემოსავალი" value={`${totalIncome.toFixed(2)} ₾`} color="text-emerald-400" />
-        <MetricCard label="ხარჯი" value={`${totalExpense.toFixed(2)} ₾`} color="text-rose-400" />
-        <MetricCard label="ბალანსი" value={`${balance.toFixed(2)} ₾`} color="text-accent" />
+        <MetricCard
+          label="შემოსავალი"
+          value={`${totalIncome.toFixed(2)} ₾`}
+          color="text-emerald-400"
+        />
+        <MetricCard
+          label="ხარჯი"
+          value={`${totalExpense.toFixed(2)} ₾`}
+          color="text-rose-400"
+        />
+        <MetricCard
+          label="ბალანსი"
+          value={`${balance.toFixed(2)} ₾`}
+          color="text-accent"
+        />
         <MetricCard label="დანაზოგი" value={`${savingsRate}%`} />
       </div>
       <Card className="space-y-4">
-        <h3 className="font-semibold text-txt-primary">ხარჯები კატეგორიების მიხედვით</h3>
+        <h3 className="font-semibold text-txt-primary">
+          ხარჯები კატეგორიების მიხედვით
+        </h3>
         {loading ? (
           <p className="text-sm text-txt-secondary">იტვირთება...</p>
         ) : sorted.length === 0 ? (
@@ -615,7 +689,10 @@ export function AnalyticsPage({ title = "ანალიტიკა" }) {
                   </span>
                 </div>
                 <div className="w-full h-2.5 bg-navy-950 rounded-full overflow-hidden">
-                  <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+                  <div
+                    className="h-full bg-accent"
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </div>
             );
@@ -629,7 +706,7 @@ export function AnalyticsPage({ title = "ანალიტიკა" }) {
 export function SettingsPage({ title = "პარამეტრები" }) {
   const { user } = useAuth();
   const [currency, setCurrency] = useState(
-    localStorage.getItem("preferred_currency") || "GEL"
+    localStorage.getItem("preferred_currency") || "GEL",
   );
   const [saved, setSaved] = useState(false);
 
@@ -642,7 +719,10 @@ export function SettingsPage({ title = "პარამეტრები" }) {
 
   return (
     <div className="space-y-6 max-w-2xl">
-      <PageHeader title={title} description="ანგარიშისა და სისტემის პარამეტრები" />
+      <PageHeader
+        title={title}
+        description="ანგარიშისა და სისტემის პარამეტრები"
+      />
       {saved && (
         <div className="p-3 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-sm">
           პარამეტრები შენახულია
@@ -651,7 +731,9 @@ export function SettingsPage({ title = "პარამეტრები" }) {
       <Card>
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs text-txt-secondary mb-1">ელ-ფოსტა</label>
+            <label className="block text-xs text-txt-secondary mb-1">
+              ელ-ფოსტა
+            </label>
             <input
               type="text"
               readOnly
@@ -660,7 +742,9 @@ export function SettingsPage({ title = "პარამეტრები" }) {
             />
           </div>
           <div>
-            <label className="block text-xs text-txt-secondary mb-1">ვალუტა</label>
+            <label className="block text-xs text-txt-secondary mb-1">
+              ვალუტა
+            </label>
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
@@ -684,9 +768,21 @@ export function ModulePage({ title, description }) {
     <div className="space-y-6">
       <PageHeader title={title} description={description} />
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <MetricCard label="შემოსავალი" value={`${totalIncome.toFixed(2)} ₾`} color="text-emerald-400" />
-        <MetricCard label="ხარჯი" value={`${totalExpense.toFixed(2)} ₾`} color="text-rose-400" />
-        <MetricCard label="ბალანსი" value={`${balance.toFixed(2)} ₾`} color="text-accent" />
+        <MetricCard
+          label="შემოსავალი"
+          value={`${totalIncome.toFixed(2)} ₾`}
+          color="text-emerald-400"
+        />
+        <MetricCard
+          label="ხარჯი"
+          value={`${totalExpense.toFixed(2)} ₾`}
+          color="text-rose-400"
+        />
+        <MetricCard
+          label="ბალანსი"
+          value={`${balance.toFixed(2)} ₾`}
+          color="text-accent"
+        />
       </div>
       <Card>
         <p className="text-sm text-txt-secondary">
@@ -740,7 +836,9 @@ export function LoginPage() {
           <h1 className="text-2xl font-bold text-txt-primary">
             Expense<span className="text-accent">Tracker</span>
           </h1>
-          <p className="text-sm text-txt-secondary mt-1">შედით თქვენს ანგარიშზე</p>
+          <p className="text-sm text-txt-secondary mt-1">
+            შედით თქვენს ანგარიშზე
+          </p>
         </div>
 
         {error && (
@@ -802,10 +900,16 @@ export function RegisterPage() {
       const res = await api.post("/auth/login", { email, password });
       if (res.data?.access_token) {
         localStorage.setItem("token", res.data.access_token);
-        window.location.href = "/dashboard";
+        if (res.data?.user) {
+          localStorage.setItem("user", JSON.stringify(res.data.user));
+        }
+        window.location.href = "/";
       }
-    } catch {
-      setError("რეგისტრაცია ვერ მოხერხდა");
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+          "რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.",
+      );
     } finally {
       setLoading(false);
     }
@@ -818,7 +922,9 @@ export function RegisterPage() {
           <h1 className="text-2xl font-bold text-txt-primary">
             Expense<span className="text-accent">Tracker</span>
           </h1>
-          <p className="text-sm text-txt-secondary mt-1">შექმენით ახალი ანგარიში</p>
+          <p className="text-sm text-txt-secondary mt-1">
+            შექმენით ახალი ანგარიში
+          </p>
         </div>
 
         {error && (
