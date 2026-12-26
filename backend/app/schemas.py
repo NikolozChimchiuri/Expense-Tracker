@@ -1,10 +1,9 @@
 from datetime import date, datetime
-from decimal import Decimal
 from typing import Optional
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field
 
 
-class UserRegister(BaseModel):
+class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6)
     full_name: Optional[str] = None
@@ -15,35 +14,31 @@ class UserLogin(BaseModel):
     password: str
 
 
-class UserUpdate(BaseModel):
-    full_name: Optional[str] = None
-    email: Optional[EmailStr] = None
-
-
 class UserOut(BaseModel):
     id: int
-    email: str
+    email: EmailStr
     full_name: Optional[str] = None
-    is_active: bool = True
     created_at: Optional[datetime] = None
-    model_config = ConfigDict(from_attributes=True)
+
+    class Config:
+        from_attributes = True
 
 
-class TokenOut(BaseModel):
+class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    user: Optional[UserOut] = None
+    user: UserOut
 
 
 class TransactionBase(BaseModel):
-    title: str = Field(..., min_length=1, max_length=255)
-    amount: Decimal = Field(..., gt=0)
-    type: str = Field(..., pattern="^(income|expense)$")
-    category: str = Field(..., min_length=1, max_length=100)
+    title: str
+    amount: float
+    type: str
+    category: str
     payment_method: Optional[str] = "card"
     notes: Optional[str] = None
     tags: Optional[str] = None
-    date: Optional[date] = None
+    date: date
 
 
 class TransactionCreate(TransactionBase):
@@ -52,8 +47,8 @@ class TransactionCreate(TransactionBase):
 
 class TransactionUpdate(BaseModel):
     title: Optional[str] = None
-    amount: Optional[Decimal] = Field(None, gt=0)
-    type: Optional[str] = Field(None, pattern="^(income|expense)$")
+    amount: Optional[float] = None
+    type: Optional[str] = None
     category: Optional[str] = None
     payment_method: Optional[str] = None
     notes: Optional[str] = None
@@ -64,99 +59,120 @@ class TransactionUpdate(BaseModel):
 class TransactionOut(TransactionBase):
     id: int
     user_id: int
-    created_at: datetime
-    model_config = ConfigDict(from_attributes=True)
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class BudgetCreate(BaseModel):
-    category: str = Field(..., min_length=1, max_length=100)
-    limit_amount: Decimal = Field(..., gt=0)
-    period: str = Field("monthly", pattern="^(monthly|yearly|weekly)$")
+    category: str
+    limit_amount: float
+    month: Optional[str] = None
 
 
 class BudgetOut(BaseModel):
     id: int
     category: str
-    limit_amount: Decimal
-    period: str
-    spent: Decimal = Decimal("0.00")
-    model_config = ConfigDict(from_attributes=True)
+    limit_amount: float
+    spent_amount: float = 0.0
+    percent_used: float = 0.0
+    month: str
+
+    class Config:
+        from_attributes = True
 
 
-class GoalCreate(BaseModel):
-    title: str = Field(..., min_length=1, max_length=255)
-    target_amount: Decimal = Field(..., gt=0)
-    current_amount: Decimal = Field(Decimal("0.00"), ge=0)
-    deadline: Optional[date] = None
-
-
-class GoalOut(BaseModel):
-    id: int
+class SavingsGoalCreate(BaseModel):
     title: str
-    target_amount: Decimal
-    current_amount: Decimal
+    target_amount: float
+    saved_amount: float = 0.0
+    icon: Optional[str] = "target"
     deadline: Optional[date] = None
-    status: str
-    model_config = ConfigDict(from_attributes=True)
 
 
 class SavingsGoalTopUp(BaseModel):
-    amount: Decimal = Field(..., gt=0)
+    amount: float
 
 
-SavingsGoalCreate = GoalCreate
-SavingsGoalOut = GoalOut
-
-
-class RecurringCreate(BaseModel):
-    title: str
-    amount: Decimal = Field(..., gt=0)
-    type: str = Field(..., pattern="^(income|expense)$")
-    category: str
-    frequency: str = Field("monthly", pattern="^(daily|weekly|monthly|yearly)$")
-    next_run_date: Optional[date] = None
-
-
-class RecurringOut(BaseModel):
+class SavingsGoalOut(BaseModel):
     id: int
     title: str
-    amount: Decimal
-    type: str
-    category: str
-    frequency: str
-    next_run_date: date
-    is_active: bool
-    model_config = ConfigDict(from_attributes=True)
+    target_amount: float
+    saved_amount: float
+    percent_complete: float = 0.0
+    icon: Optional[str] = "target"
+    deadline: Optional[date] = None
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class NotificationOut(BaseModel):
     id: int
-    title: str
+    user_id: Optional[int] = None
+    title: Optional[str] = None
     message: str
-    level: str
-    is_read: bool
-    created_at: datetime
-    model_config = ConfigDict(from_attributes=True)
+    is_read: bool = False
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class ActivityLogOut(BaseModel):
     id: int
+    user_id: Optional[int] = None
     action: str
     details: Optional[str] = None
-    created_at: datetime
-    model_config = ConfigDict(from_attributes=True)
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
+
+
+class RecurringCreate(BaseModel):
+    title: str
+    amount: float
+    type: str = "expense"
+    category: str
+    frequency: str = "monthly"
+    next_date: Optional[date] = None
+    is_active: bool = True
+
+
+class RecurringOut(BaseModel):
+    id: int
+    user_id: Optional[int] = None
+    title: str
+    amount: float
+    type: str = "expense"
+    category: str
+    frequency: str = "monthly"
+    next_date: Optional[date] = None
+    is_active: bool = True
+    created_at: Optional[datetime] = None
+
+    class Config:
+        from_attributes = True
 
 
 class PreferencesUpdate(BaseModel):
-    currency: Optional[str] = None
-    date_format: Optional[str] = None
-    timezone: Optional[str] = None
-    email_notifications: Optional[bool] = None
+    currency: Optional[str] = "GEL"
+    language: Optional[str] = "ka"
+    theme: Optional[str] = "dark"
+    notifications_enabled: Optional[bool] = True
 
 
 class PreferencesOut(BaseModel):
-    currency: str
-    date_format: str
-    timezone: str
-    email_notifications: bool
-    model_config = ConfigDict(from_attributes=True)
+    id: Optional[int] = None
+    user_id: Optional[int] = None
+    currency: str = "GEL"
+    language: str = "ka"
+    theme: str = "dark"
+    notifications_enabled: bool = True
+
+    class Config:
+        from_attributes = True
