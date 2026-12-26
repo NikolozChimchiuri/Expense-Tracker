@@ -6,7 +6,7 @@ from ..database import get_db
 from ..models import SavingsGoal, User
 from ..schemas import SavingsGoalCreate, SavingsGoalOut, SavingsGoalTopUp
 
-router = APIRouter()
+router = APIRouter(prefix="/goals", tags=["Goals"])
 
 
 def _to_out(goal: SavingsGoal) -> SavingsGoalOut:

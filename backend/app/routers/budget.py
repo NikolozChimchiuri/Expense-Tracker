@@ -7,7 +7,7 @@ from ..database import get_db
 from ..models import Budget, Transaction, User
 from ..schemas import BudgetCreate, BudgetOut
 
-router = APIRouter()
+router = APIRouter(prefix="/budget", tags=["Budget"])
 
 
 def _month_spent(db: Session, user_id: int, category: str, month_str: str) -> float:
