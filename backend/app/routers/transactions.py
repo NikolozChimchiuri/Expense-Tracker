@@ -1,151 +1,121 @@
 from datetime import date
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, status
-from sqlalchemy import or_
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import extract, func
 from sqlalchemy.orm import Session
-from ..auth import get_current_user
-from ..database import get_db
-from ..models import Transaction, User
-from ..schemas import TransactionCreate, TransactionOut, TransactionUpdate
-from ..services.storage import storage_service
 
-router = APIRouter()
+from app import models, schemas
+from app.database import get_db
+from app.dependencies import get_current_user
+
+router = APIRouter(prefix="/transactions", tags=["Transactions"])
 
 
-@router.get("", response_model=List[TransactionOut])
-def list_transactions(
-    type: Optional[str] = Query(None, pattern="^(income|expense)$"),
-    category: Optional[str] = None,
-    search: Optional[str] = None,
-    date_from: Optional[date] = None,
-    date_to: Optional[date] = None,
-    limit: int = Query(200, ge=1, le=1000),
-    offset: int = Query(0, ge=0),
+@router.get("/summary")
+def get_summary(
+    month: Optional[int] = Query(None, ge=1, le=12),
+    year: Optional[int] = Query(None, ge=2000, le=2100),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: models.User = Depends(get_current_user),
 ):
-    query = db.query(Transaction).filter(Transaction.user_id == current_user.id)
+    query = db.query(models.Transaction).filter(
+        models.Transaction.user_id == current_user.id
+    )
+    if month is not None:
+        query = query.filter(extract("month", models.Transaction.date) == month)
+    if year is not None:
+        query = query.filter(extract("year", models.Transaction.date) == year)
 
-    if type:
-        query = query.filter(Transaction.type == type)
-    if category:
-        query = query.filter(Transaction.category == category)
-    if date_from:
-        query = query.filter(Transaction.date >= date_from)
-    if date_to:
-        query = query.filter(Transaction.date <= date_to)
-    if search:
-        pattern = f"%{search.strip()}%"
-        query = query.filter(
-            or_(
-                Transaction.category.ilike(pattern),
-                Transaction.description.ilike(pattern),
-            )
-        )
-
-    return (
-        query.order_by(Transaction.date.desc(), Transaction.id.desc())
-        .offset(offset)
-        .limit(limit)
-        .all()
+    total_income = (
+        query.filter(models.Transaction.type == "income")
+        .with_entities(func.coalesce(func.sum(models.Transaction.amount), 0))
+        .scalar()
+    )
+    total_expense = (
+        query.filter(models.Transaction.type == "expense")
+        .with_entities(func.coalesce(func.sum(models.Transaction.amount), 0))
+        .scalar()
     )
 
+    total_income = float(total_income or 0)
+    total_expense = float(total_expense or 0)
 
-@router.post("", response_model=TransactionOut, status_code=status.HTTP_201_CREATED)
+    return {
+        "total_income": total_income,
+        "total_expense": total_expense,
+        "balance": total_income - total_expense,
+    }
+
+
+@router.get("", response_model=List[schemas.TransactionOut])
+def get_transactions(
+    month: Optional[int] = Query(None, ge=1, le=12),
+    year: Optional[int] = Query(None, ge=2000, le=2100),
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    query = db.query(models.Transaction).filter(
+        models.Transaction.user_id == current_user.id
+    )
+    if month is not None:
+        query = query.filter(extract("month", models.Transaction.date) == month)
+    if year is not None:
+        query = query.filter(extract("year", models.Transaction.date) == year)
+
+    return query.order_by(models.Transaction.date.desc(), models.Transaction.id.desc()).all()
+
+
+@router.post("", response_model=schemas.TransactionOut, status_code=status.HTTP_201_CREATED)
 def create_transaction(
-    payload: TransactionCreate,
+    payload: schemas.TransactionCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: models.User = Depends(get_current_user),
 ):
-    tx = Transaction(
-        user_id=current_user.id,
-        type=payload.type,
-        amount=payload.amount,
-        category=payload.category.strip(),
-        description=(payload.description or "").strip(),
-        date=payload.date,
-        receipt_url=payload.receipt_url,
-    )
-    db.add(tx)
+    data = payload.model_dump()
+    if not data.get("date"):
+        data["date"] = date.today()
+    transaction = models.Transaction(**data, user_id=current_user.id)
+    db.add(transaction)
     db.commit()
-    db.refresh(tx)
-    return tx
+    db.refresh(transaction)
+    return transaction
 
 
-@router.get("/{tx_id}", response_model=TransactionOut)
+@router.get("/{transaction_id}", response_model=schemas.TransactionOut)
 def get_transaction(
-    tx_id: int,
+    transaction_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: models.User = Depends(get_current_user),
 ):
-    tx = (
-        db.query(Transaction)
-        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+    transaction = (
+        db.query(models.Transaction)
+        .filter(
+            models.Transaction.id == transaction_id,
+            models.Transaction.user_id == current_user.id,
+        )
         .first()
     )
-    if not tx:
-        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
-    return tx
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    return transaction
 
 
-@router.put("/{tx_id}", response_model=TransactionOut)
-def update_transaction(
-    tx_id: int,
-    payload: TransactionUpdate,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    tx = (
-        db.query(Transaction)
-        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
-        .first()
-    )
-    if not tx:
-        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
-
-    data = payload.model_dump(exclude_unset=True)
-    for key, value in data.items():
-        setattr(tx, key, value)
-
-    db.commit()
-    db.refresh(tx)
-    return tx
-
-
-@router.delete("/{tx_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_transaction(
-    tx_id: int,
+    transaction_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: models.User = Depends(get_current_user),
 ):
-    tx = (
-        db.query(Transaction)
-        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
+    transaction = (
+        db.query(models.Transaction)
+        .filter(
+            models.Transaction.id == transaction_id,
+            models.Transaction.user_id == current_user.id,
+        )
         .first()
     )
-    if not tx:
-        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
-    db.delete(tx)
+    if not transaction:
+        raise HTTPException(status_code=404, detail="Transaction not found")
+    db.delete(transaction)
     db.commit()
     return None
-
-
-@router.post("/{tx_id}/receipt", response_model=TransactionOut)
-def upload_receipt(
-    tx_id: int,
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    tx = (
-        db.query(Transaction)
-        .filter(Transaction.id == tx_id, Transaction.user_id == current_user.id)
-        .first()
-    )
-    if not tx:
-        raise HTTPException(status_code=404, detail="ტრანზაქცია ვერ მოიძებნა")
-
-    tx.receipt_url = storage_service.upload_file(file, folder=f"receipts/{current_user.id}")
-    db.commit()
-    db.refresh(tx)
-    return tx
