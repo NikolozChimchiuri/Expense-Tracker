@@ -1,8 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import AppLayout from "./components/layout/AppLayout";
-import Login from "./pages/Login.jsx";
-import Register from "./pages/Register.jsx";
 import {
   DashboardPage,
   TransactionsPage,
@@ -12,6 +10,8 @@ import {
   SettingsPage,
   ModulePage,
   NotFoundPage,
+  LoginPage,
+  RegisterPage,
 } from "./pages/AllPages.jsx";
 
 function ProtectedRoute({ children }) {
@@ -31,8 +31,8 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
           <Route
             path="/forgot-password"
             element={<ModulePage title="პაროლის აღდგენა" description="აღადგინეთ წვდომა ანგარიშზე" />}

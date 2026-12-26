@@ -74,8 +74,16 @@ function MetricCard({ label, value, color = "text-txt-primary" }) {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { transactions, budgets, goals, totalIncome, totalExpense, balance, savingsRate, loading } =
-    useFinanceData();
+  const {
+    transactions,
+    budgets,
+    goals,
+    totalIncome,
+    totalExpense,
+    balance,
+    savingsRate,
+    loading,
+  } = useFinanceData();
 
   return (
     <div className="space-y-6">
@@ -620,7 +628,9 @@ export function AnalyticsPage({ title = "ანალიტიკა" }) {
 
 export function SettingsPage({ title = "პარამეტრები" }) {
   const { user } = useAuth();
-  const [currency, setCurrency] = useState(localStorage.getItem("preferred_currency") || "GEL");
+  const [currency, setCurrency] = useState(
+    localStorage.getItem("preferred_currency") || "GEL"
+  );
   const [saved, setSaved] = useState(false);
 
   const handleSave = (e) => {
@@ -696,6 +706,164 @@ export function NotFoundPage() {
       <Link to="/dashboard">
         <Button>მთავარზე დაბრუნება</Button>
       </Link>
+    </div>
+  );
+}
+
+export function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await api.post("/auth/login", { email, password });
+      if (res.data?.access_token) {
+        localStorage.setItem("token", res.data.access_token);
+        window.location.href = "/dashboard";
+      }
+    } catch {
+      setError("ელ-ფოსტა ან პაროლი არასწორია");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-navy-950 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-txt-primary">
+            Expense<span className="text-accent">Tracker</span>
+          </h1>
+          <p className="text-sm text-txt-secondary mt-1">შედით თქვენს ანგარიშზე</p>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="email"
+            required
+            placeholder="ელ-ფოსტა"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary focus:outline-none focus:border-accent"
+          />
+          <input
+            type="password"
+            required
+            placeholder="პაროლი"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary focus:outline-none focus:border-accent"
+          />
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "იტვირთება..." : "შესვლა"}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm text-txt-secondary">
+          არ გაქვთ ანგარიში?{" "}
+          <Link to="/register" className="text-accent hover:underline">
+            რეგისტრაცია
+          </Link>
+        </p>
+      </Card>
+    </div>
+  );
+}
+
+export function RegisterPage() {
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      await api.post("/auth/register", {
+        full_name: fullName,
+        email,
+        password,
+      });
+      const res = await api.post("/auth/login", { email, password });
+      if (res.data?.access_token) {
+        localStorage.setItem("token", res.data.access_token);
+        window.location.href = "/dashboard";
+      }
+    } catch {
+      setError("რეგისტრაცია ვერ მოხერხდა");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-navy-950 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md space-y-6">
+        <div className="text-center">
+          <h1 className="text-2xl font-bold text-txt-primary">
+            Expense<span className="text-accent">Tracker</span>
+          </h1>
+          <p className="text-sm text-txt-secondary mt-1">შექმენით ახალი ანგარიში</p>
+        </div>
+
+        {error && (
+          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-400 text-sm">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="text"
+            placeholder="სახელი და გვარი"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary focus:outline-none focus:border-accent"
+          />
+          <input
+            type="email"
+            required
+            placeholder="ელ-ფოსტა"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary focus:outline-none focus:border-accent"
+          />
+          <input
+            type="password"
+            required
+            minLength={6}
+            placeholder="პაროლი (მინ. 6 სიმბოლო)"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary focus:outline-none focus:border-accent"
+          />
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "იტვირთება..." : "რეგისტრაცია"}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm text-txt-secondary">
+          უკვე გაქვთ ანგარიში?{" "}
+          <Link to="/login" className="text-accent hover:underline">
+            შესვლა
+          </Link>
+        </p>
+      </Card>
     </div>
   );
 }

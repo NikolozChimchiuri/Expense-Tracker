@@ -100,6 +100,14 @@ class GoalOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class SavingsGoalTopUp(BaseModel):
+    amount: Decimal = Field(..., gt=0)
+
+
+SavingsGoalCreate = GoalCreate
+SavingsGoalOut = GoalOut
+
+
 class RecurringCreate(BaseModel):
     title: str
     amount: Decimal = Field(..., gt=0)
