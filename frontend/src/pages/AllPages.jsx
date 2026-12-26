@@ -1037,3 +1037,13 @@ export function RegisterPage() {
     </AuthShell>
   );
 }
+export function AnalyticsPage() {
+  return (
+    <div className="p-6 text-white">
+      <h1 className="text-2xl font-bold mb-2">Analytics</h1>
+      <p className="text-gray-400">
+        Your financial analytics and spending trends will appear here.
+      </p>
+    </div>
+  );
+}

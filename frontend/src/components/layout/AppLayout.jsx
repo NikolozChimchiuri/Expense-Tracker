@@ -1,54 +1,55 @@
 import { useState, useMemo } from "react";
 import { Outlet, useNavigate, useLocation, Link } from "react-router-dom";
-import { Search, Bell, Menu, LogOut, User, Plus } from "lucide-react";
+import { Search, Bell, Menu, LogOut, User, Plus, Globe } from "lucide-react";
 import Sidebar from "./Sidebar";
 import { useAuth } from "../../context/AuthContext.jsx";
+import { useLanguage } from "../../context/LanguageContext.jsx";
 
 const searchableRoutes = [
-  { label: "Dashboard", path: "/dashboard" },
-  { label: "მიმოხილვა", path: "/dashboard/overview" },
-  { label: "აქტივობა", path: "/dashboard/activity" },
-  { label: "ფინანსური ანალიზი", path: "/dashboard/insights" },
-  { label: "ფულადი ნაკადები", path: "/dashboard/cash-flow" },
-  { label: "წმინდა ქონება", path: "/dashboard/net-worth" },
-  { label: "ყველა ტრანზაქცია", path: "/transactions" },
-  { label: "შემოსავლები", path: "/transactions/income" },
-  { label: "ხარჯები", path: "/transactions/expenses" },
-  { label: "განმეორებადი ტრანზაქციები", path: "/transactions/recurring" },
-  { label: "დაგეგმილი ოპერაციები", path: "/transactions/pending" },
-  { label: "კატეგორიები", path: "/transactions/categories" },
-  { label: "კალენდარი", path: "/transactions/calendar" },
-  { label: "იმპორტი", path: "/transactions/import" },
-  { label: "ექსპორტი", path: "/transactions/export" },
-  { label: "ბიუჯეტები", path: "/budgets" },
-  { label: "თვიური ბიუჯეტი", path: "/budgets/monthly" },
-  { label: "წლიური ბიუჯეტი", path: "/budgets/yearly" },
-  { label: "კატეგორიული ბიუჯეტები", path: "/budgets/categories" },
-  { label: "ბიუჯეტის დაგეგმვა", path: "/budgets/planner" },
-  { label: "ბიუჯეტის ისტორია", path: "/budgets/history" },
-  { label: "მიზნები", path: "/goals" },
-  { label: "ახალი მიზანი", path: "/goals/create" },
-  { label: "მიზნების პროგრესი", path: "/goals/progress" },
-  { label: "ანალიტიკა", path: "/analytics" },
-  { label: "ხარჯების ანალიზი", path: "/analytics/spending" },
-  { label: "შემოსავლების ანალიზი", path: "/analytics/income" },
-  { label: "ტენდენციები", path: "/analytics/trends" },
-  { label: "კატეგორიების სტატისტიკა", path: "/analytics/categories" },
-  { label: "ანგარიშები", path: "/reports" },
-  { label: "თვიური ანგარიშები", path: "/reports/monthly" },
-  { label: "წლიური ანგარიშები", path: "/reports/yearly" },
-  { label: "პერსონალური ანგარიშები", path: "/reports/custom" },
-  { label: "პროფილი", path: "/profile" },
-  { label: "პროფილის რედაქტირება", path: "/profile/edit" },
-  { label: "პარამეტრები", path: "/settings" },
-  { label: "უსაფრთხოება", path: "/settings/security" },
-  { label: "შეტყობინებების პარამეტრები", path: "/settings/notifications" },
-  { label: "ვალუტა", path: "/settings/currency" },
-  { label: "შეტყობინებები", path: "/notifications" },
-  { label: "დახმარება", path: "/help" },
-  { label: "FAQ", path: "/help/faq" },
-  { label: "მხარდაჭერა", path: "/support" },
-  { label: "აქტივობის ისტორია", path: "/activity-log" },
+  { label: { en: "Dashboard", ka: "Dashboard" }, path: "/dashboard" },
+  { label: { en: "Overview", ka: "მიმოხილვა" }, path: "/dashboard/overview" },
+  { label: { en: "Activity", ka: "აქტივობა" }, path: "/dashboard/activity" },
+  { label: { en: "Financial Insights", ka: "ფინანსური ანალიზი" }, path: "/dashboard/insights" },
+  { label: { en: "Cash Flow", ka: "ფულადი ნაკადები" }, path: "/dashboard/cash-flow" },
+  { label: { en: "Net Worth", ka: "წმინდა ქონება" }, path: "/dashboard/net-worth" },
+  { label: { en: "All Transactions", ka: "ყველა ტრანზაქცია" }, path: "/transactions" },
+  { label: { en: "Income", ka: "შემოსავლები" }, path: "/transactions/income" },
+  { label: { en: "Expenses", ka: "ხარჯები" }, path: "/transactions/expenses" },
+  { label: { en: "Recurring Transactions", ka: "განმეორებადი ტრანზაქციები" }, path: "/transactions/recurring" },
+  { label: { en: "Pending Operations", ka: "დაგეგმილი ოპერაციები" }, path: "/transactions/pending" },
+  { label: { en: "Categories", ka: "კატეგორიები" }, path: "/transactions/categories" },
+  { label: { en: "Calendar", ka: "კალენდარი" }, path: "/transactions/calendar" },
+  { label: { en: "Import", ka: "იმპორტი" }, path: "/transactions/import" },
+  { label: { en: "Export", ka: "ექსპორტი" }, path: "/transactions/export" },
+  { label: { en: "Budgets", ka: "ბიუჯეტები" }, path: "/budgets" },
+  { label: { en: "Monthly Budget", ka: "თვიური ბიუჯეტი" }, path: "/budgets/monthly" },
+  { label: { en: "Yearly Budget", ka: "წლიური ბიუჯეტი" }, path: "/budgets/yearly" },
+  { label: { en: "Category Budgets", ka: "კატეგორიული ბიუჯეტები" }, path: "/budgets/categories" },
+  { label: { en: "Budget Planner", ka: "ბიუჯეტის დაგეგმვა" }, path: "/budgets/planner" },
+  { label: { en: "Budget History", ka: "ბიუჯეტის ისტორია" }, path: "/budgets/history" },
+  { label: { en: "Goals", ka: "მიზნები" }, path: "/goals" },
+  { label: { en: "Create Goal", ka: "ახალი მიზანი" }, path: "/goals/create" },
+  { label: { en: "Goals Progress", ka: "მიზნების პროგრესი" }, path: "/goals/progress" },
+  { label: { en: "Analytics", ka: "ანალიტიკა" }, path: "/analytics" },
+  { label: { en: "Spending Analysis", ka: "ხარჯების ანალიზი" }, path: "/analytics/spending" },
+  { label: { en: "Income Analysis", ka: "შემოსავლების ანალიზი" }, path: "/analytics/income" },
+  { label: { en: "Trends", ka: "ტენდენციები" }, path: "/analytics/trends" },
+  { label: { en: "Category Statistics", ka: "კატეგორიების სტატისტიკა" }, path: "/analytics/categories" },
+  { label: { en: "Reports", ka: "ანგარიშები" }, path: "/reports" },
+  { label: { en: "Monthly Reports", ka: "თვიური ანგარიშები" }, path: "/reports/monthly" },
+  { label: { en: "Yearly Reports", ka: "წლიური ანგარიშები" }, path: "/reports/yearly" },
+  { label: { en: "Custom Reports", ka: "პერსონალური ანგარიშები" }, path: "/reports/custom" },
+  { label: { en: "Profile", ka: "პროფილი" }, path: "/profile" },
+  { label: { en: "Edit Profile", ka: "პროფილის რედაქტირება" }, path: "/profile/edit" },
+  { label: { en: "Settings", ka: "პარამეტრები" }, path: "/settings" },
+  { label: { en: "Security", ka: "უსაფრთხოება" }, path: "/settings/security" },
+  { label: { en: "Notification Settings", ka: "შეტყობინებების პარამეტრები" }, path: "/settings/notifications" },
+  { label: { en: "Currency", ka: "ვალუტა" }, path: "/settings/currency" },
+  { label: { en: "Notifications", ka: "შეტყობინებები" }, path: "/notifications" },
+  { label: { en: "Help", ka: "დახმარება" }, path: "/help" },
+  { label: { en: "FAQ", ka: "FAQ" }, path: "/help/faq" },
+  { label: { en: "Support", ka: "მხარდაჭერა" }, path: "/support" },
+  { label: { en: "Activity Log", ka: "აქტივობის ისტორია" }, path: "/activity-log" },
 ];
 
 export default function AppLayout() {
@@ -57,13 +58,18 @@ export default function AppLayout() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const { user, logout } = useAuth();
+  const { lang, toggleLanguage } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
   const results = useMemo(() => {
     if (!query.trim()) return [];
-    return searchableRoutes.filter((r) =>
-      r.label.toLowerCase().includes(query.toLowerCase()),
+    const q = query.toLowerCase();
+    return searchableRoutes.filter(
+      (r) =>
+        r.label.en.toLowerCase().includes(q) ||
+        r.label.ka.toLowerCase().includes(q) ||
+        r.path.toLowerCase().includes(q)
     );
   }, [query]);
 
@@ -103,7 +109,7 @@ export default function AppLayout() {
                 onFocus={() => setSearchOpen(true)}
                 onBlur={() => setTimeout(() => setSearchOpen(false), 180)}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="გვერდის ძებნა..."
+                placeholder={lang === "en" ? "Search pages..." : "გვერდის ძებნა..."}
                 className="w-full pl-9 pr-3 py-2 rounded-lg bg-navy-950 border border-line text-sm text-txt-primary placeholder:text-txt-secondary focus:outline-none focus:border-accent"
               />
               {searchOpen && results.length > 0 && (
@@ -118,7 +124,7 @@ export default function AppLayout() {
                       }}
                       className="w-full text-left px-4 py-2.5 text-sm text-txt-primary hover:bg-navy-700 transition flex items-center justify-between"
                     >
-                      <span>{item.label}</span>
+                      <span>{lang === "en" ? item.label.en : item.label.ka}</span>
                       <span className="text-xs text-txt-secondary">
                         {item.path}
                       </span>
@@ -130,12 +136,21 @@ export default function AppLayout() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={toggleLanguage}
+              title={lang === "en" ? "Switch to Georgian" : "ინგლისურზე გადართვა"}
+              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-navy-800 border border-line text-txt-primary hover:bg-navy-700 text-xs font-semibold transition"
+            >
+              <Globe size={14} className="text-accent" />
+              <span>{lang === "en" ? "KA" : "EN"}</span>
+            </button>
+
             <Link
               to="/transactions"
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-accent hover:bg-accent-hover text-txt-primary text-xs font-medium transition"
             >
               <Plus size={14} />
-              <span>დამატება</span>
+              <span>{lang === "en" ? "Add" : "დამატება"}</span>
             </Link>
 
             <Link
@@ -152,13 +167,13 @@ export default function AppLayout() {
             >
               <User size={16} className="text-accent" />
               <span className="text-txt-primary max-w-[140px] truncate">
-                {user?.email || "მომხმარებელი"}
+                {user?.email || (lang === "en" ? "User" : "მომხმარებელი")}
               </span>
             </Link>
 
             <button
               onClick={handleLogout}
-              title="გასვლა"
+              title={lang === "en" ? "Log out" : "გასვლა"}
               className="p-2 rounded-lg bg-navy-800 border border-line text-rose-400 hover:bg-rose-500/15 transition"
             >
               <LogOut size={18} />

@@ -161,7 +161,7 @@ class RecurringOut(BaseModel):
 
 class PreferencesUpdate(BaseModel):
     currency: Optional[str] = "GEL"
-    language: Optional[str] = "ka"
+    language: Optional[str] = "en"
     theme: Optional[str] = "dark"
     notifications_enabled: Optional[bool] = True
 
@@ -170,7 +170,7 @@ class PreferencesOut(BaseModel):
     id: Optional[int] = None
     user_id: Optional[int] = None
     currency: str = "GEL"
-    language: str = "ka"
+    language: str = "en"
     theme: str = "dark"
     notifications_enabled: bool = True
 
