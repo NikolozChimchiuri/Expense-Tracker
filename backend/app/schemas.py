@@ -1,53 +1,18 @@
-from datetime import date as dt_date, datetime
-from typing import Optional, List, Literal
-from pydantic import BaseModel, EmailStr, Field
-
-
-class UserRegister(BaseModel):
-    email: EmailStr
-    password: str = Field(..., min_length=6, max_length=128)
-    username: Optional[str] = Field(None, max_length=100)
-    full_name: Optional[str] = Field(None, max_length=150)
-
-
-class UserLogin(BaseModel):
-    email: EmailStr
-    password: str
-
-
-class UserUpdate(BaseModel):
-    username: Optional[str] = Field(None, max_length=100)
-    full_name: Optional[str] = Field(None, max_length=150)
-    monthly_budget: Optional[float] = Field(None, ge=0)
-    currency: Optional[str] = Field(None, max_length=10)
-
-
-class UserOut(BaseModel):
-    id: int
-    email: EmailStr
-    username: Optional[str] = None
-    full_name: Optional[str] = None
-    monthly_budget: float = 0.0
-    currency: str = "GEL"
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
-
-class TokenOut(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    user: UserOut
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Optional
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class TransactionBase(BaseModel):
-    type: Literal["income", "expense"]
-    amount: float = Field(..., gt=0)
+    title: str = Field(..., min_length=1, max_length=255)
+    amount: Decimal = Field(..., gt=0)
+    type: str = Field(..., pattern="^(income|expense)$")
     category: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = Field("", max_length=500)
-    date: dt_date = Field(default_factory=dt_date.today)
-    receipt_url: Optional[str] = None
+    payment_method: Optional[str] = "card"
+    notes: Optional[str] = None
+    tags: Optional[str] = None
+    date: Optional[date] = None
 
 
 class TransactionCreate(TransactionBase):
@@ -55,104 +20,104 @@ class TransactionCreate(TransactionBase):
 
 
 class TransactionUpdate(BaseModel):
-    type: Optional[Literal["income", "expense"]] = None
-    amount: Optional[float] = Field(None, gt=0)
-    category: Optional[str] = Field(None, min_length=1, max_length=100)
-    description: Optional[str] = Field(None, max_length=500)
-    date: Optional[dt_date] = None
-    receipt_url: Optional[str] = None
+    title: Optional[str] = None
+    amount: Optional[Decimal] = Field(None, gt=0)
+    type: Optional[str] = Field(None, pattern="^(income|expense)$")
+    category: Optional[str] = None
+    payment_method: Optional[str] = None
+    notes: Optional[str] = None
+    tags: Optional[str] = None
+    date: Optional[date] = None
 
 
 class TransactionOut(TransactionBase):
     id: int
     user_id: int
     created_at: datetime
-
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class BudgetCreate(BaseModel):
     category: str = Field(..., min_length=1, max_length=100)
-    limit_amount: float = Field(..., gt=0)
-    month: Optional[str] = None
+    limit_amount: Decimal = Field(..., gt=0)
+    period: str = Field("monthly", pattern="^(monthly|yearly|weekly)$")
 
 
 class BudgetOut(BaseModel):
     id: int
     category: str
-    limit_amount: float
-    spent_amount: float = 0.0
-    percent_used: float = 0.0
-    month: str
-
-    class Config:
-        from_attributes = True
+    limit_amount: Decimal
+    period: str
+    spent: Decimal = Decimal("0.00")
+    model_config = ConfigDict(from_attributes=True)
 
 
-class SavingsGoalCreate(BaseModel):
-    title: str = Field(..., min_length=1, max_length=150)
-    target_amount: float = Field(..., gt=0)
-    saved_amount: float = Field(0.0, ge=0)
-    icon: str = "🎯"
-    deadline: Optional[dt_date] = None
+class GoalCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+    target_amount: Decimal = Field(..., gt=0)
+    current_amount: Decimal = Field(Decimal("0.00"), ge=0)
+    deadline: Optional[date] = None
 
 
-class SavingsGoalTopUp(BaseModel):
-    amount: float
-
-
-class SavingsGoalOut(BaseModel):
+class GoalOut(BaseModel):
     id: int
     title: str
-    target_amount: float
-    saved_amount: float
-    percent_complete: float = 0.0
-    icon: str
-    deadline: Optional[dt_date] = None
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
+    target_amount: Decimal
+    current_amount: Decimal
+    deadline: Optional[date] = None
+    status: str
+    model_config = ConfigDict(from_attributes=True)
 
 
 class RecurringCreate(BaseModel):
-    type: Literal["income", "expense"]
-    amount: float = Field(..., gt=0)
-    category: str = Field(..., min_length=1, max_length=100)
-    description: Optional[str] = ""
-    frequency: Literal["daily", "weekly", "monthly", "yearly"] = "monthly"
-    next_run_date: dt_date = Field(default_factory=dt_date.today)
-
-
-class RecurringOut(RecurringCreate):
-    id: int
-    is_active: bool
-    created_at: datetime
-
-    class Config:
-        from_attributes = True
-
-
-class CategoryStat(BaseModel):
+    title: str
+    amount: Decimal = Field(..., gt=0)
+    type: str = Field(..., pattern="^(income|expense)$")
     category: str
-    amount: float
-    percent: float
-    count: int
+    frequency: str = Field("monthly", pattern="^(daily|weekly|monthly|yearly)$")
+    next_run_date: Optional[date] = None
 
 
-class MonthlyPoint(BaseModel):
-    month: str
-    income: float
-    expense: float
-    net: float
+class RecurringOut(BaseModel):
+    id: int
+    title: str
+    amount: Decimal
+    type: str
+    category: str
+    frequency: str
+    next_run_date: date
+    is_active: bool
+    model_config = ConfigDict(from_attributes=True)
 
 
-class AnalyticsSummary(BaseModel):
-    total_income: float
-    total_expense: float
-    balance: float
-    savings_rate: float
-    transaction_count: int
-    top_categories: List[CategoryStat]
-    monthly_series: List[MonthlyPoint]
+class NotificationOut(BaseModel):
+    id: int
+    title: str
+    message: str
+    level: str
+    is_read: bool
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ActivityLogOut(BaseModel):
+    id: int
+    action: str
+    details: Optional[str] = None
+    created_at: datetime
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PreferencesUpdate(BaseModel):
+    currency: Optional[str] = None
+    date_format: Optional[str] = None
+    timezone: Optional[str] = None
+    email_notifications: Optional[bool] = None
+
+
+class PreferencesOut(BaseModel):
+    currency: str
+    date_format: str
+    timezone: str
+    email_notifications: bool
+    model_config = ConfigDict(from_attributes=True)

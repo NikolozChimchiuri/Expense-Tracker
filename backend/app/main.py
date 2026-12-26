@@ -1,51 +1,40 @@
 import os
-import sentry_sdk
-from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .database import Base, engine
-from .routers import analytics, auth, budget, export, goals, transactions
 
-load_dotenv()
-
-sentry_dsn = os.getenv("SENTRY_DSN")
-if sentry_dsn:
-    sentry_sdk.init(
-        dsn=sentry_dsn,
-        traces_sample_rate=0.2,
-    )
+from app.database import Base, engine
+from app.routers import auth, budget, goals, platform, transactions
 
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Expense Tracker API")
+app = FastAPI(title="Expense Tracker API", version="1.0.0")
 
-origins = [
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
-]
-
-frontend_url = os.getenv("FRONTEND_URL")
-if frontend_url and frontend_url not in origins:
-    origins.append(frontend_url)
+allowed_origins = os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:5173,http://127.0.0.1:5173",
+).split(",")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=[origin.strip() for origin in allowed_origins if origin.strip()],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
-app.include_router(transactions.router, prefix="/api/transactions", tags=["transactions"])
-app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
-app.include_router(budget.router, prefix="/api/budget", tags=["budget"])
-app.include_router(goals.router, prefix="/api/goals", tags=["goals"])
-app.include_router(export.router, prefix="/api/export", tags=["export"])
+app.include_router(auth.router, prefix="/api")
+app.include_router(transactions.router, prefix="/api")
+app.include_router(budget.router, prefix="/api")
+app.include_router(goals.router, prefix="/api")
+app.include_router(platform.router, prefix="/api")
+
+app.include_router(auth.router, prefix="/api/v1")
+app.include_router(transactions.router, prefix="/api/v1")
+app.include_router(budget.router, prefix="/api/v1")
+app.include_router(goals.router, prefix="/api/v1")
+app.include_router(platform.router, prefix="/api/v1")
 
 
-@app.get("/api/health")
-def health_check():
-    return {"status": "ok"}
+@app.get("/")
+def root():
+    return {"message": "Expense Tracker API is running"}
