@@ -1,53 +1,42 @@
-import time
+import os
 import sentry_sdk
-from fastapi import FastAPI, Request
+from dotenv import load_dotenv
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from .config import settings
-from .database import init_db
+from .database import Base, engine
 from .routers import analytics, auth, budget, export, goals, transactions
 
-if settings.SENTRY_DSN:
+load_dotenv()
+
+sentry_dsn = os.getenv("SENTRY_DSN")
+if sentry_dsn:
     sentry_sdk.init(
-        dsn=settings.SENTRY_DSN,
-        traces_sample_rate=settings.SENTRY_TRACES_RATE,
-        environment=settings.ENV,
+        dsn=sentry_dsn,
+        traces_sample_rate=0.2,
     )
 
-init_db()
+Base.metadata.create_all(bind=engine)
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    version=settings.APP_VERSION,
-)
+app = FastAPI(title="Expense Tracker API")
+
+origins = [
+    "http://localhost:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5173",
+    "http://127.0.0.1:5174",
+]
+
+frontend_url = os.getenv("FRONTEND_URL")
+if frontend_url and frontend_url not in origins:
+    origins.append(frontend_url)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.middleware("http")
-async def add_process_time_header(request: Request, call_next):
-    start_time = time.perf_counter()
-    response = await call_next(request)
-    elapsed_ms = (time.perf_counter() - start_time) * 1000.0
-    response.headers["X-Process-Time-Ms"] = f"{elapsed_ms:.2f}"
-    return response
-
-
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception):
-    if settings.SENTRY_DSN:
-        sentry_sdk.capture_exception(exc)
-    return JSONResponse(
-        status_code=500,
-        content={"detail": "სერვერის შიდა შეცდომა"},
-    )
-
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(transactions.router, prefix="/api/transactions", tags=["transactions"])
@@ -59,9 +48,4 @@ app.include_router(export.router, prefix="/api/export", tags=["export"])
 
 @app.get("/api/health")
 def health_check():
-    return {
-        "status": "ok",
-        "version": settings.APP_VERSION,
-        "env": settings.ENV,
-        "r2_enabled": settings.r2_enabled,
-    }
+    return {"status": "ok"}
