@@ -2,22 +2,250 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/client";
 import AuthShell from "../components/AuthShell";
+import { useLanguage } from "../context/LanguageContext";
 
-const CATEGORIES = [
-  "საკვები",
-  "ტრანსპორტი",
-  "კომუნალური",
-  "გართობა",
-  "ჯანმრთელობა",
-  "შოპინგი",
-  "ხელფასი",
-  "ბონუსი",
-  "სხვა",
-];
+const TEXT = {
+  en: {
+    categories: [
+      "Food",
+      "Transport",
+      "Utilities",
+      "Entertainment",
+      "Health",
+      "Shopping",
+      "Salary",
+      "Bonus",
+      "Other",
+    ],
+    dashboard: {
+      title: "Dashboard",
+      subtitle: "Your financial overview in real time",
+      newTransaction: "+ New Transaction",
+      totalBalance: "Total Balance",
+      income: "Income",
+      expense: "Expense",
+      recentTransactions: "Recent Transactions",
+      viewAll: "View all",
+      noTransactions: "No transactions added yet.",
+      budgets: "Budgets",
+      manage: "Manage",
+      noBudgets: "No limits added yet.",
+      goals: "Goals",
+      noGoals: "No goals added yet.",
+    },
+    transactions: {
+      title: "Transactions",
+      subtitle: "Add, filter, and manage your income and expenses",
+      loadError: "Failed to load transactions.",
+      addError: "Failed to add transaction.",
+      deleteError: "Failed to delete transaction.",
+      namePlaceholder: "Title",
+      amountPlaceholder: "Amount",
+      expense: "Expense",
+      income: "Income",
+      addBtn: "+ Add Transaction",
+      adding: "Adding...",
+      history: "History",
+      searchPlaceholder: "Search by title or category...",
+      colTitle: "Title",
+      colCategory: "Category",
+      colDate: "Date",
+      colAmount: "Amount",
+      colAction: "Action",
+      delete: "Delete",
+      empty: "No records found.",
+    },
+    budget: {
+      title: "Budgets",
+      subtitle: "Set monthly limits by category",
+      limitPlaceholder: "Limit amount",
+      addBtn: "Add Limit",
+      saving: "Saving...",
+      spent: "Spent",
+      used: "used",
+    },
+    goals: {
+      title: "Savings Goals",
+      subtitle: "Save money for your future plans",
+      namePlaceholder: "Goal name",
+      targetPlaceholder: "Target amount",
+      addBtn: "+ Add Goal",
+      creating: "Creating...",
+    },
+    settings: {
+      title: "Settings",
+      subtitle: "Manage your account and interface preferences",
+      currency: "Currency",
+      notifications: "Notifications",
+      saveBtn: "Save",
+      savedMsg: "Settings saved successfully!",
+    },
+    auth: {
+      loginTitle: "Welcome back",
+      loginSubtitle: "Sign in to your account to continue",
+      registerTitle: "Create an account",
+      registerSubtitle: "Start controlling your finances in just 1 minute",
+      fullName: "Full name",
+      fullNamePlaceholder: "Enter your full name",
+      email: "Email",
+      password: "Password",
+      passwordPlaceholder: "Minimum 6 characters",
+      show: "Show",
+      hide: "Hide",
+      loginBtn: "Sign in",
+      loggingIn: "Signing in...",
+      registerBtn: "Sign up",
+      registering: "Creating account...",
+      noAccount: "Don't have an account?",
+      hasAccount: "Already have an account?",
+      registerLink: "Sign up",
+      loginLink: "Sign in",
+      invalidCredentials: "Invalid email or password.",
+      registerError: "Registration failed. Please try again.",
+    },
+    analytics: {
+      title: "Analytics",
+      subtitle: "Your financial analytics and spending trends will appear here.",
+    },
+    module: {
+      defaultTitle: "Module",
+      defaultDesc: "This module is ready.",
+    },
+    notFound: {
+      title: "Page Not Found",
+      desc: "The page you are looking for does not exist.",
+      goHome: "Go Home",
+    },
+  },
+  ka: {
+    categories: [
+      "საკვები",
+      "ტრანსპორტი",
+      "კომუნალური",
+      "გართობა",
+      "ჯანმრთელობა",
+      "შოპინგი",
+      "ხელფასი",
+      "ბონუსი",
+      "სხვა",
+    ],
+    dashboard: {
+      title: "მთავარი პანელი",
+      subtitle: "თქვენი ფინანსური სურათი რეალურ დროში",
+      newTransaction: "+ ახალი ტრანზაქცია",
+      totalBalance: "საერთო ბალანსი",
+      income: "შემოსავალი",
+      expense: "ხარჯი",
+      recentTransactions: "ბოლო ტრანზაქციები",
+      viewAll: "ყველას ნახვა",
+      noTransactions: "ტრანზაქციები ჯერ არ არის დამატებული.",
+      budgets: "ბიუჯეტები",
+      manage: "მართვა",
+      noBudgets: "ლიმიტები არ არის დამატებული.",
+      goals: "მიზნები",
+      noGoals: "მიზნები ჯერ არ გაქვთ.",
+    },
+    transactions: {
+      title: "ტრანზაქციები",
+      subtitle: "დაამატე, გაფილტრე და მართე შემოსავლები და ხარჯები",
+      loadError: "ტრანზაქციების ჩატვირთვა ვერ მოხერხდა.",
+      addError: "ტრანზაქცია ვერ დაემატა.",
+      deleteError: "წაშლა ვერ მოხერხდა.",
+      namePlaceholder: "დასახელება",
+      amountPlaceholder: "თანხა",
+      expense: "ხარჯი",
+      income: "შემოსავალი",
+      addBtn: "+ ტრანზაქციის დამატება",
+      adding: "ემატება...",
+      history: "ისტორია",
+      searchPlaceholder: "ძებნა დასახელებით ან კატეგორიით...",
+      colTitle: "დასახელება",
+      colCategory: "კატეგორია",
+      colDate: "თარიღი",
+      colAmount: "თანხა",
+      colAction: "მოქმედება",
+      delete: "წაშლა",
+      empty: "ჩანაწერები არ მოიძებნა.",
+    },
+    budget: {
+      title: "ბიუჯეტი",
+      subtitle: "განსაზღვრე ყოველთვიური ლიმიტები კატეგორიების მიხედვით",
+      limitPlaceholder: "ლიმიტის თანხა",
+      addBtn: "ლიმიტის დამატება",
+      saving: "ინახება...",
+      spent: "დახარჯული",
+      used: "გამოყენებული",
+    },
+    goals: {
+      title: "დანაზოგის მიზნები",
+      subtitle: "დააგროვე თანხა შენი მომავალი გეგმებისთვის",
+      namePlaceholder: "მიზნის სახელი",
+      targetPlaceholder: "სამიზნე თანხა",
+      addBtn: "+ მიზნის დამატება",
+      creating: "იქმნება...",
+    },
+    settings: {
+      title: "პარამეტრები",
+      subtitle: "მართე ანგარიშის და ინტერფეისის პარამეტრები",
+      currency: "ვალუტა",
+      notifications: "შეტყობინებები",
+      saveBtn: "შენახვა",
+      savedMsg: "პარამეტრები წარმატებით შეინახა!",
+    },
+    auth: {
+      loginTitle: "მოგესალმებით",
+      loginSubtitle: "შედით თქვენს ანგარიშში გასაგრძელებლად",
+      registerTitle: "შექმენი ანგარიში",
+      registerSubtitle: "დაიწყე შენი ფინანსების კონტროლი სულ რაღაც 1 წუთში",
+      fullName: "სახელი და გვარი",
+      fullNamePlaceholder: "შეიყვანეთ სახელი და გვარი",
+      email: "ელ-ფოსტა",
+      password: "პაროლი",
+      passwordPlaceholder: "მინიმუმ 6 სიმბოლო",
+      show: "ჩვენება",
+      hide: "დამალვა",
+      loginBtn: "შესვლა",
+      loggingIn: "შესვლა...",
+      registerBtn: "რეგისტრაცია",
+      registering: "იქმნება ანგარიში...",
+      noAccount: "არ გაქვთ ანგარიში?",
+      hasAccount: "უკვე გაქვთ ანგარიში?",
+      registerLink: "რეგისტრაცია",
+      loginLink: "შესვლა",
+      invalidCredentials: "ელ-ფოსტა ან პაროლი არასწორია.",
+      registerError: "რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან.",
+    },
+    analytics: {
+      title: "ანალიტიკა",
+      subtitle: "თქვენი ფინანსური ანალიტიკა და ხარჯების ტენდენციები.",
+    },
+    module: {
+      defaultTitle: "მოდული",
+      defaultDesc: "ეს მოდული მზადაა.",
+    },
+    notFound: {
+      title: "გვერდი ვერ მოიძებნა",
+      desc: "მოთხოვნილი გვერდი არ არსებობს.",
+      goHome: "მთავარზე დაბრუნება",
+    },
+  },
+};
 
-function formatMoney(value) {
+function usePageLang() {
+  const ctx = useLanguage() || {};
+  const rawLang = ctx.lang || ctx.language || "en";
+  const lang = String(rawLang).toLowerCase() === "ka" ? "ka" : "en";
+  return {
+    lang,
+    setLang: ctx.setLang || ctx.setLanguage || (() => {}),
+    toggleLanguage: ctx.toggleLanguage || (() => {}),
+    d: TEXT[lang],
+  };
+}
+
+function formatMoney(value, lang) {
   const num = Number(value || 0);
-  return `₾ ${num.toLocaleString("ka-GE", {
+  return `₾ ${num.toLocaleString(lang === "en" ? "en-US" : "ka-GE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -31,10 +259,8 @@ function getCurrentMonth() {
   return new Date().toISOString().slice(0, 7);
 }
 
-/* ===========================
-   1. DASHBOARD PAGE
-=========================== */
 export function DashboardPage() {
+  const { lang, d } = usePageLang();
   const [transactions, setTransactions] = useState([]);
   const [budgets, setBudgets] = useState([]);
   const [goals, setGoals] = useState([]);
@@ -68,11 +294,11 @@ export function DashboardPage() {
 
   const stats = useMemo(() => {
     const income = transactions
-      .filter((t) => t.type === "income")
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .filter((tx) => tx.type === "income")
+      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     const expense = transactions
-      .filter((t) => t.type === "expense")
-      .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+      .filter((tx) => tx.type === "expense")
+      .reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
     return {
       income,
       expense,
@@ -90,77 +316,83 @@ export function DashboardPage() {
     <div className="space-y-6 text-white">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">მთავარი პანელი</h1>
-          <p className="text-sm text-gray-400">
-            თქვენი ფინანსური სურათი რეალურ დროში
-          </p>
+          <h1 className="text-2xl font-bold tracking-tight">
+            {d.dashboard.title}
+          </h1>
+          <p className="text-sm text-gray-400">{d.dashboard.subtitle}</p>
         </div>
         <Link
           to="/transactions"
-          className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 px-4 py-2.5 text-sm font-semibold shadow-lg shadow-violet-600/20 transition"
+          className="inline-flex items-center justify-center rounded-xl bg-violet-600/80 hover:bg-violet-600 border border-violet-400/20 px-4 py-2.5 text-sm font-medium shadow-sm transition"
         >
-          + ახალი ტრანზაქცია
+          {d.dashboard.newTransaction}
         </Link>
       </div>
 
-      {/* KPI ბარათები */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-white/10 bg-[#121629] p-5">
-          <p className="text-xs text-gray-400 mb-1">საერთო ბალანსი</p>
+          <p className="text-xs text-gray-400 mb-1">
+            {d.dashboard.totalBalance}
+          </p>
           <p className="text-2xl font-bold text-white">
-            {loading ? "..." : formatMoney(stats.balance)}
+            {loading ? "..." : formatMoney(stats.balance, lang)}
           </p>
         </div>
         <div className="rounded-2xl border border-emerald-500/20 bg-[#121629] p-5">
-          <p className="text-xs text-emerald-400/80 mb-1">შემოსავალი</p>
+          <p className="text-xs text-emerald-400/80 mb-1">
+            {d.dashboard.income}
+          </p>
           <p className="text-2xl font-bold text-emerald-400">
-            {loading ? "..." : formatMoney(stats.income)}
+            {loading ? "..." : formatMoney(stats.income, lang)}
           </p>
         </div>
         <div className="rounded-2xl border border-rose-500/20 bg-[#121629] p-5">
-          <p className="text-xs text-rose-400/80 mb-1">ხარჯი</p>
+          <p className="text-xs text-rose-400/80 mb-1">{d.dashboard.expense}</p>
           <p className="text-2xl font-bold text-rose-400">
-            {loading ? "..." : formatMoney(stats.expense)}
+            {loading ? "..." : formatMoney(stats.expense, lang)}
           </p>
         </div>
       </div>
 
-      {/* ბოლო ტრანზაქციები და მიზნები */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 rounded-2xl border border-white/10 bg-[#121629] p-5">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold">ბოლო ტრანზაქციები</h2>
+            <h2 className="text-lg font-semibold">
+              {d.dashboard.recentTransactions}
+            </h2>
             <Link
               to="/transactions"
               className="text-xs text-violet-400 hover:underline"
             >
-              ყველას ნახვა
+              {d.dashboard.viewAll}
             </Link>
           </div>
           {recentTx.length === 0 ? (
             <p className="text-sm text-gray-500 py-6 text-center">
-              ტრანზაქციები ჯერ არ არის დამატებული.
+              {d.dashboard.noTransactions}
             </p>
           ) : (
             <div className="divide-y divide-white/5">
-              {recentTx.map((t) => (
+              {recentTx.map((tx) => (
                 <div
-                  key={t.id}
+                  key={tx.id}
                   className="flex items-center justify-between py-3 text-sm"
                 >
                   <div>
-                    <p className="font-medium text-white">{t.title}</p>
+                    <p className="font-medium text-white">{tx.title}</p>
                     <p className="text-xs text-gray-400">
-                      {t.category} • {t.date}
+                      {tx.category} • {tx.date}
                     </p>
                   </div>
                   <span
                     className={`font-semibold ${
-                      t.type === "income" ? "text-emerald-400" : "text-rose-400"
+                      tx.type === "income"
+                        ? "text-emerald-400"
+                        : "text-rose-400"
                     }`}
                   >
-                    {t.type === "income" ? "+" : "-"}
-                    {formatMoney(t.amount)}
+                    {tx.type === "income" ? "+" : "-"}
+                    {formatMoney(tx.amount, lang)}
                   </span>
                 </div>
               ))}
@@ -171,13 +403,16 @@ export function DashboardPage() {
         <div className="space-y-6">
           <div className="rounded-2xl border border-white/10 bg-[#121629] p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold">ბიუჯეტები</h2>
-              <Link to="/budget" className="text-xs text-violet-400 hover:underline">
-                მართვა
+              <h2 className="text-base font-semibold">{d.dashboard.budgets}</h2>
+              <Link
+                to="/budget"
+                className="text-xs text-violet-400 hover:underline"
+              >
+                {d.dashboard.manage}
               </Link>
             </div>
             {budgets.length === 0 ? (
-              <p className="text-xs text-gray-500">ლიმიტები არ არის დამატებული.</p>
+              <p className="text-xs text-gray-500">{d.dashboard.noBudgets}</p>
             ) : (
               <div className="space-y-3">
                 {budgets.slice(0, 3).map((b) => {
@@ -205,13 +440,16 @@ export function DashboardPage() {
 
           <div className="rounded-2xl border border-white/10 bg-[#121629] p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold">მიზნები</h2>
-              <Link to="/goals" className="text-xs text-violet-400 hover:underline">
-                მართვა
+              <h2 className="text-base font-semibold">{d.dashboard.goals}</h2>
+              <Link
+                to="/goals"
+                className="text-xs text-violet-400 hover:underline"
+              >
+                {d.dashboard.manage}
               </Link>
             </div>
             {goals.length === 0 ? (
-              <p className="text-xs text-gray-500">მიზნები ჯერ არ გაქვთ.</p>
+              <p className="text-xs text-gray-500">{d.dashboard.noGoals}</p>
             ) : (
               <div className="space-y-3">
                 {goals.slice(0, 3).map((g) => {
@@ -240,17 +478,15 @@ export function DashboardPage() {
   );
 }
 
-/* ===========================
-   2. TRANSACTIONS PAGE
-=========================== */
 export function TransactionsPage() {
+  const { lang, d } = usePageLang();
   const [items, setItems] = useState([]);
   const [search, setSearch] = useState("");
   const [form, setForm] = useState({
     title: "",
     amount: "",
     type: "expense",
-    category: CATEGORIES[0],
+    category: d.categories[0],
     payment_method: "card",
     date: getToday(),
     notes: "",
@@ -263,7 +499,7 @@ export function TransactionsPage() {
       const res = await api.get("/transactions");
       setItems(Array.isArray(res.data) ? res.data : []);
     } catch {
-      setError("ტრანზაქციების ჩატვირთვა ვერ მოხერხდა.");
+      setError(d.transactions.loadError);
     }
   };
 
@@ -284,14 +520,14 @@ export function TransactionsPage() {
         title: "",
         amount: "",
         type: "expense",
-        category: CATEGORIES[0],
+        category: d.categories[0],
         payment_method: "card",
         date: getToday(),
         notes: "",
       });
       await fetchTransactions();
     } catch (err) {
-      setError(err.response?.data?.detail || "ტრანზაქცია ვერ დაემატა.");
+      setError(err.response?.data?.detail || d.transactions.addError);
     } finally {
       setLoading(false);
     }
@@ -302,7 +538,7 @@ export function TransactionsPage() {
       await api.delete(`/transactions/${id}`);
       setItems((prev) => prev.filter((item) => item.id !== id));
     } catch {
-      setError("წაშლა ვერ მოხერხდა.");
+      setError(d.transactions.deleteError);
     }
   };
 
@@ -310,19 +546,17 @@ export function TransactionsPage() {
     const q = search.trim().toLowerCase();
     if (!q) return items;
     return items.filter(
-      (t) =>
-        (t.title || "").toLowerCase().includes(q) ||
-        (t.category || "").toLowerCase().includes(q)
+      (tx) =>
+        (tx.title || "").toLowerCase().includes(q) ||
+        (tx.category || "").toLowerCase().includes(q)
     );
   }, [items, search]);
 
   return (
     <div className="space-y-6 text-white">
       <div>
-        <h1 className="text-2xl font-bold">ტრანზაქციები</h1>
-        <p className="text-sm text-gray-400">
-          დაამატე, გაფილტრე და მართე შემოსავლები და ხარჯები
-        </p>
+        <h1 className="text-2xl font-bold">{d.transactions.title}</h1>
+        <p className="text-sm text-gray-400">{d.transactions.subtitle}</p>
       </div>
 
       {error && (
@@ -337,7 +571,7 @@ export function TransactionsPage() {
       >
         <input
           type="text"
-          placeholder="დასახელება"
+          placeholder={d.transactions.namePlaceholder}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           required
@@ -347,7 +581,7 @@ export function TransactionsPage() {
           type="number"
           step="0.01"
           min="0"
-          placeholder="თანხა"
+          placeholder={d.transactions.amountPlaceholder}
           value={form.amount}
           onChange={(e) => setForm({ ...form, amount: e.target.value })}
           required
@@ -358,15 +592,15 @@ export function TransactionsPage() {
           onChange={(e) => setForm({ ...form, type: e.target.value })}
           className="rounded-xl bg-[#0b0d17] border border-white/10 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
         >
-          <option value="expense">ხარჯი</option>
-          <option value="income">შემოსავალი</option>
+          <option value="expense">{d.transactions.expense}</option>
+          <option value="income">{d.transactions.income}</option>
         </select>
         <select
           value={form.category}
           onChange={(e) => setForm({ ...form, category: e.target.value })}
           className="rounded-xl bg-[#0b0d17] border border-white/10 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-violet-500"
         >
-          {CATEGORIES.map((c) => (
+          {d.categories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -382,18 +616,20 @@ export function TransactionsPage() {
         <button
           type="submit"
           disabled={loading}
-          className="md:col-span-6 rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 py-2.5 text-sm font-semibold transition"
+          className="md:col-span-6 rounded-xl bg-violet-600/80 hover:bg-violet-600 disabled:opacity-50 border border-violet-400/20 py-2.5 text-sm font-medium transition"
         >
-          {loading ? "ემატება..." : "+ ტრანზაქციის დამატება"}
+          {loading ? d.transactions.adding : d.transactions.addBtn}
         </button>
       </form>
 
       <div className="rounded-2xl border border-white/10 bg-[#121629] p-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <h2 className="text-lg font-semibold">ისტორია ({filtered.length})</h2>
+          <h2 className="text-lg font-semibold">
+            {d.transactions.history} ({filtered.length})
+          </h2>
           <input
             type="text"
-            placeholder="ძებნა დასახელებით ან კატეგორიით..."
+            placeholder={d.transactions.searchPlaceholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full sm:w-64 rounded-xl bg-[#0b0d17] border border-white/10 px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
@@ -404,33 +640,35 @@ export function TransactionsPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-white/10 text-gray-400">
-                <th className="py-2 pr-4">დასახელება</th>
-                <th className="py-2 pr-4">კატეგორია</th>
-                <th className="py-2 pr-4">თარიღი</th>
-                <th className="py-2 pr-4">თანხა</th>
-                <th className="py-2 text-right">მოქმედება</th>
+                <th className="py-2 pr-4">{d.transactions.colTitle}</th>
+                <th className="py-2 pr-4">{d.transactions.colCategory}</th>
+                <th className="py-2 pr-4">{d.transactions.colDate}</th>
+                <th className="py-2 pr-4">{d.transactions.colAmount}</th>
+                <th className="py-2 text-right">{d.transactions.colAction}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {filtered.map((t) => (
-                <tr key={t.id} className="hover:bg-white/[0.02]">
-                  <td className="py-3 pr-4 font-medium">{t.title}</td>
-                  <td className="py-3 pr-4 text-gray-300">{t.category}</td>
-                  <td className="py-3 pr-4 text-gray-400">{t.date}</td>
+              {filtered.map((tx) => (
+                <tr key={tx.id} className="hover:bg-white/[0.02]">
+                  <td className="py-3 pr-4 font-medium">{tx.title}</td>
+                  <td className="py-3 pr-4 text-gray-300">{tx.category}</td>
+                  <td className="py-3 pr-4 text-gray-400">{tx.date}</td>
                   <td
                     className={`py-3 pr-4 font-semibold ${
-                      t.type === "income" ? "text-emerald-400" : "text-rose-400"
+                      tx.type === "income"
+                        ? "text-emerald-400"
+                        : "text-rose-400"
                     }`}
                   >
-                    {t.type === "income" ? "+" : "-"}
-                    {formatMoney(t.amount)}
+                    {tx.type === "income" ? "+" : "-"}
+                    {formatMoney(tx.amount, lang)}
                   </td>
                   <td className="py-3 text-right">
                     <button
-                      onClick={() => handleDelete(t.id)}
+                      onClick={() => handleDelete(tx.id)}
                       className="text-xs text-rose-400 hover:text-rose-300"
                     >
-                      წაშლა
+                      {d.transactions.delete}
                     </button>
                   </td>
                 </tr>
@@ -438,7 +676,7 @@ export function TransactionsPage() {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan="5" className="py-6 text-center text-gray-500">
-                    ჩანაწერები არ მოიძებნა.
+                    {d.transactions.empty}
                   </td>
                 </tr>
               )}
@@ -450,13 +688,11 @@ export function TransactionsPage() {
   );
 }
 
-/* ===========================
-   3. BUDGET PAGE
-=========================== */
 export function BudgetPage() {
+  const { lang, d } = usePageLang();
   const [budgets, setBudgets] = useState([]);
   const [form, setForm] = useState({
-    category: CATEGORIES[0],
+    category: d.categories[0],
     limit_amount: "",
     month: getCurrentMonth(),
   });
@@ -494,10 +730,8 @@ export function BudgetPage() {
   return (
     <div className="space-y-6 text-white">
       <div>
-        <h1 className="text-2xl font-bold">ბიუჯეტი</h1>
-        <p className="text-sm text-gray-400">
-          განსაზღვრე ყოველთვიური ლიმიტები კატეგორიების მიხედვით
-        </p>
+        <h1 className="text-2xl font-bold">{d.budget.title}</h1>
+        <p className="text-sm text-gray-400">{d.budget.subtitle}</p>
       </div>
 
       <form
@@ -509,7 +743,7 @@ export function BudgetPage() {
           onChange={(e) => setForm({ ...form, category: e.target.value })}
           className="rounded-xl bg-[#0b0d17] border border-white/10 px-3 py-2.5 text-sm text-white"
         >
-          {CATEGORIES.map((c) => (
+          {d.categories.map((c) => (
             <option key={c} value={c}>
               {c}
             </option>
@@ -519,7 +753,7 @@ export function BudgetPage() {
           type="number"
           step="0.01"
           min="0"
-          placeholder="ლიმიტის თანხა"
+          placeholder={d.budget.limitPlaceholder}
           value={form.limit_amount}
           onChange={(e) => setForm({ ...form, limit_amount: e.target.value })}
           required
@@ -534,9 +768,9 @@ export function BudgetPage() {
         <button
           type="submit"
           disabled={loading}
-          className="rounded-xl bg-violet-600 hover:bg-violet-500 disabled:opacity-50 py-2.5 text-sm font-semibold transition"
+          className="rounded-xl bg-violet-600/80 hover:bg-violet-600 disabled:opacity-50 border border-violet-400/20 py-2.5 text-sm font-medium transition"
         >
-          {loading ? "ინახება..." : "ლიმიტის დამატება"}
+          {loading ? d.budget.saving : d.budget.addBtn}
         </button>
       </form>
 
@@ -554,10 +788,10 @@ export function BudgetPage() {
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-400">
-                  დახარჯული: {formatMoney(b.spent_amount)}
+                  {d.budget.spent}: {formatMoney(b.spent_amount, lang)}
                 </span>
                 <span className="text-white font-medium">
-                  {formatMoney(b.limit_amount)}
+                  {formatMoney(b.limit_amount, lang)}
                 </span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
@@ -568,7 +802,9 @@ export function BudgetPage() {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <p className="text-xs text-right text-gray-400">{pct}% გამოყენებული</p>
+              <p className="text-xs text-right text-gray-400">
+                {pct}% {d.budget.used}
+              </p>
             </div>
           );
         })}
@@ -577,10 +813,8 @@ export function BudgetPage() {
   );
 }
 
-/* ===========================
-   4. GOALS PAGE
-=========================== */
 export function GoalsPage() {
+  const { lang, d } = usePageLang();
   const [goals, setGoals] = useState([]);
   const [form, setForm] = useState({
     title: "",
@@ -624,18 +858,14 @@ export function GoalsPage() {
     try {
       await api.post(`/goals/${id}/top-up`, { amount });
       await loadGoals();
-    } catch {
-      // noop
-    }
+    } catch {}
   };
 
   return (
     <div className="space-y-6 text-white">
       <div>
-        <h1 className="text-2xl font-bold">დანაზოგის მიზნები</h1>
-        <p className="text-sm text-gray-400">
-          დააგროვე თანხა შენი მომავალი გეგმებისთვის
-        </p>
+        <h1 className="text-2xl font-bold">{d.goals.title}</h1>
+        <p className="text-sm text-gray-400">{d.goals.subtitle}</p>
       </div>
 
       <form
@@ -644,7 +874,7 @@ export function GoalsPage() {
       >
         <input
           type="text"
-          placeholder="მიზნის სახელი"
+          placeholder={d.goals.namePlaceholder}
           value={form.title}
           onChange={(e) => setForm({ ...form, title: e.target.value })}
           required
@@ -654,7 +884,7 @@ export function GoalsPage() {
           type="number"
           step="0.01"
           min="1"
-          placeholder="სამიზნე თანხა"
+          placeholder={d.goals.targetPlaceholder}
           value={form.target_amount}
           onChange={(e) => setForm({ ...form, target_amount: e.target.value })}
           required
@@ -669,9 +899,9 @@ export function GoalsPage() {
         <button
           type="submit"
           disabled={loading}
-          className="rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 py-2.5 text-sm font-semibold transition"
+          className="rounded-xl bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-50 py-2.5 text-sm font-medium transition"
         >
-          {loading ? "იქმნება..." : "+ მიზნის დამატება"}
+          {loading ? d.goals.creating : d.goals.addBtn}
         </button>
       </form>
 
@@ -685,10 +915,13 @@ export function GoalsPage() {
             >
               <div className="flex justify-between items-center">
                 <h3 className="font-semibold">{g.title}</h3>
-                <span className="text-xs text-emerald-400 font-semibold">{pct}%</span>
+                <span className="text-xs text-emerald-400 font-semibold">
+                  {pct}%
+                </span>
               </div>
               <p className="text-sm text-gray-400">
-                {formatMoney(g.saved_amount)} / {formatMoney(g.target_amount)}
+                {formatMoney(g.saved_amount, lang)} /{" "}
+                {formatMoney(g.target_amount, lang)}
               </p>
               <div className="h-2.5 w-full rounded-full bg-white/10 overflow-hidden">
                 <div
@@ -718,43 +951,38 @@ export function GoalsPage() {
   );
 }
 
-/* ===========================
-   5. SETTINGS PAGE
-=========================== */
 export function SettingsPage() {
-  const [prefs, setPrefs] = useState({
-    currency: "GEL",
-    language: "ka",
-    theme: "dark",
-    notifications_enabled: true,
+  const { lang, d } = usePageLang();
+  const [prefs, setPrefs] = useState(() => {
+    try {
+      const saved = localStorage.getItem("app_prefs");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return {
+      currency: "GEL",
+      language: lang,
+      theme: "dark",
+      notifications_enabled: true,
+    };
   });
   const [saved, setSaved] = useState(false);
 
-  useEffect(() => {
-    api
-      .get("/platform/preferences")
-      .then((res) => {
-        if (res.data) setPrefs((prev) => ({ ...prev, ...res.data }));
-      })
-      .catch(() => {});
-  }, []);
-
-  const handleSave = async (e) => {
+  const handleSave = (e) => {
     e.preventDefault();
     setSaved(false);
-    try {
-      await api.put("/platform/preferences", prefs);
-      setSaved(true);
-    } catch {
-      // noop
-    }
+    localStorage.setItem(
+      "app_prefs",
+      JSON.stringify({ ...prefs, language: lang })
+    );
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2500);
   };
 
   return (
     <div className="max-w-xl space-y-6 text-white">
       <div>
-        <h1 className="text-2xl font-bold">პარამეტრები</h1>
-        <p className="text-sm text-gray-400">მართე ანგარიშის და ინტერფეისის პარამეტრები</p>
+        <h1 className="text-2xl font-bold">{d.settings.title}</h1>
+        <p className="text-sm text-gray-400">{d.settings.subtitle}</p>
       </div>
 
       <form
@@ -762,7 +990,9 @@ export function SettingsPage() {
         className="rounded-2xl border border-white/10 bg-[#121629] p-6 space-y-4"
       >
         <div>
-          <label className="block text-xs text-gray-400 mb-1.5">ვალუტა</label>
+          <label className="block text-xs text-gray-400 mb-1.5">
+            {d.settings.currency}
+          </label>
           <select
             value={prefs.currency}
             onChange={(e) => setPrefs({ ...prefs, currency: e.target.value })}
@@ -775,7 +1005,9 @@ export function SettingsPage() {
         </div>
 
         <div className="flex items-center justify-between pt-2">
-          <span className="text-sm text-gray-300">შეტყობინებები</span>
+          <span className="text-sm text-gray-300">
+            {d.settings.notifications}
+          </span>
           <input
             type="checkbox"
             checked={Boolean(prefs.notifications_enabled)}
@@ -788,14 +1020,14 @@ export function SettingsPage() {
 
         <button
           type="submit"
-          className="w-full rounded-xl bg-violet-600 hover:bg-violet-500 py-2.5 text-sm font-semibold transition"
+          className="w-full rounded-xl bg-violet-600/80 hover:bg-violet-600 border border-violet-400/20 py-2.5 text-sm font-medium transition"
         >
-          შენახვა
+          {d.settings.saveBtn}
         </button>
 
         {saved && (
           <p className="text-xs text-emerald-400 text-center">
-            პარამეტრები წარმატებით შეინახა!
+            {d.settings.savedMsg}
           </p>
         )}
       </form>
@@ -803,10 +1035,8 @@ export function SettingsPage() {
   );
 }
 
-/* ===========================
-   6. LOGIN PAGE (AuthShell)
-=========================== */
 export function LoginPage() {
+  const { lang, toggleLanguage, d } = usePageLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -830,9 +1060,7 @@ export function LoginPage() {
         window.location.href = "/";
       }
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "ელ-ფოსტა ან პაროლი არასწორია."
-      );
+      setError(err.response?.data?.detail || d.auth.invalidCredentials);
     } finally {
       setLoading(false);
     }
@@ -840,20 +1068,30 @@ export function LoginPage() {
 
   return (
     <AuthShell
-      title="მოგესალმები"
-      subtitle="შედი შენს ანგარიშზე ფინანსების სამართავად"
+      title={d.auth.loginTitle}
+      subtitle={d.auth.loginSubtitle}
       footer={
         <>
-          არ გაქვთ ანგარიში?{" "}
+          {d.auth.noAccount}{" "}
           <Link
             to="/register"
             className="text-violet-400 hover:text-violet-300 font-medium hover:underline"
           >
-            რეგისტრაცია
+            {d.auth.registerLink}
           </Link>
         </>
       }
     >
+      <div className="flex justify-end mb-4">
+        <button
+          type="button"
+          onClick={toggleLanguage}
+          className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1 text-xs font-medium text-gray-300 transition"
+        >
+          {lang === "en" ? "GE ქართული" : "EN English"}
+        </button>
+      </div>
+
       {error && (
         <div className="mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">
           {error}
@@ -863,7 +1101,7 @@ export function LoginPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            ელ-ფოსტა
+            {d.auth.email}
           </label>
           <input
             type="email"
@@ -877,12 +1115,12 @@ export function LoginPage() {
 
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            პაროლი
+            {d.auth.password}
           </label>
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
-              placeholder="თქვენი პაროლი"
+              placeholder={d.auth.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -893,7 +1131,7 @@ export function LoginPage() {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-white transition"
             >
-              {showPassword ? "დამალვა" : "ჩვენება"}
+              {showPassword ? d.auth.hide : d.auth.show}
             </button>
           </div>
         </div>
@@ -901,19 +1139,17 @@ export function LoginPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 transition-all py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 mt-2"
+          className="w-full rounded-xl bg-violet-600/80 hover:bg-violet-600 disabled:opacity-50 border border-violet-400/20 transition-all py-3 text-sm font-medium text-white/95 shadow-sm mt-2"
         >
-          {loading ? "შესვლა..." : "შესვლა"}
+          {loading ? d.auth.loggingIn : d.auth.loginBtn}
         </button>
       </form>
     </AuthShell>
   );
 }
 
-/* ===========================
-   7. REGISTER PAGE (AuthShell)
-=========================== */
 export function RegisterPage() {
+  const { lang, toggleLanguage, d } = usePageLang();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -943,9 +1179,7 @@ export function RegisterPage() {
         window.location.href = "/";
       }
     } catch (err) {
-      setError(
-        err.response?.data?.detail || "რეგისტრაცია ვერ მოხერხდა. სცადეთ თავიდან."
-      );
+      setError(err.response?.data?.detail || d.auth.registerError);
     } finally {
       setLoading(false);
     }
@@ -953,20 +1187,30 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="შექმენი ანგარიში"
-      subtitle="დაიწყე შენი ფინანსების კონტროლი სულ რაღაც 1 წუთში"
+      title={d.auth.registerTitle}
+      subtitle={d.auth.registerSubtitle}
       footer={
         <>
-          უკვე გაქვთ ანგარიში?{" "}
+          {d.auth.hasAccount}{" "}
           <Link
             to="/login"
             className="text-violet-400 hover:text-violet-300 font-medium hover:underline"
           >
-            შესვლა
+            {d.auth.loginLink}
           </Link>
         </>
       }
     >
+      <div className="flex justify-end mb-4">
+        <button
+          type="button"
+          onClick={toggleLanguage}
+          className="rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 py-1 text-xs font-medium text-gray-300 transition"
+        >
+          {lang === "en" ? "GE ქართული" : "EN English"}
+        </button>
+      </div>
+
       {error && (
         <div className="mb-4 rounded-xl bg-rose-500/10 border border-rose-500/30 px-4 py-3 text-sm text-rose-300">
           {error}
@@ -976,11 +1220,11 @@ export function RegisterPage() {
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            სახელი და გვარი
+            {d.auth.fullName}
           </label>
           <input
             type="text"
-            placeholder="მაგ. გიორგი ბერიძე"
+            placeholder={d.auth.fullNamePlaceholder}
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             required
@@ -990,7 +1234,7 @@ export function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            ელ-ფოსტა
+            {d.auth.email}
           </label>
           <input
             type="email"
@@ -1004,12 +1248,12 @@ export function RegisterPage() {
 
         <div>
           <label className="block text-xs font-medium text-gray-400 mb-1.5">
-            პაროლი
+            {d.auth.password}
           </label>
           <div className="relative">
             <input
               type={showPassword ? "text" : "password"}
-              placeholder="მინიმუმ 6 სიმბოლო"
+              placeholder={d.auth.passwordPlaceholder}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               minLength={6}
@@ -1021,7 +1265,7 @@ export function RegisterPage() {
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400 hover:text-white transition"
             >
-              {showPassword ? "დამალვა" : "ჩვენება"}
+              {showPassword ? d.auth.hide : d.auth.show}
             </button>
           </div>
         </div>
@@ -1029,20 +1273,68 @@ export function RegisterPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 disabled:opacity-50 transition-all py-3 text-sm font-semibold text-white shadow-lg shadow-violet-600/25 mt-2"
+          className="w-full rounded-xl bg-violet-600/80 hover:bg-violet-600 disabled:opacity-50 border border-violet-400/20 transition-all py-3 text-sm font-medium text-white/95 shadow-sm mt-2"
         >
-          {loading ? "ანგარიში იქმნება..." : "რეგისტრაცია"}
+          {loading ? d.auth.registering : d.auth.registerBtn}
         </button>
       </form>
     </AuthShell>
   );
 }
+
 export function AnalyticsPage() {
+  const { d } = usePageLang();
   return (
     <div className="p-6 text-white">
-      <h1 className="text-2xl font-bold mb-2">Analytics</h1>
-      <p className="text-gray-400">
-        Your financial analytics and spending trends will appear here.
+      <h1 className="text-2xl font-bold mb-2">{d.analytics.title}</h1>
+      <p className="text-gray-400">{d.analytics.subtitle}</p>
+    </div>
+  );
+}
+
+export function ModulePage({ title, titleEn, titleKa, descEn, descKa }) {
+  const { lang, d } = usePageLang();
+  return (
+    <div className="rounded-2xl border border-white/10 bg-[#121629] p-6 text-white">
+      <h1 className="text-2xl font-bold mb-2">
+        {lang === "en"
+          ? titleEn || title || d.module.defaultTitle
+          : titleKa || title || d.module.defaultTitle}
+      </h1>
+      <p className="text-sm text-gray-400">
+        {lang === "en"
+          ? descEn || d.module.defaultDesc
+          : descKa || d.module.defaultDesc}
+      </p>
+    </div>
+  );
+}
+
+export function NotFoundPage() {
+  const { d } = usePageLang();
+  return (
+    <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6 text-white">
+      <h1 className="text-5xl font-bold text-violet-400 mb-3">404</h1>
+      <h2 className="text-xl font-semibold mb-2">{d.notFound.title}</h2>
+      <p className="text-sm text-gray-400 mb-6">{d.notFound.desc}</p>
+      <Link
+        to="/"
+        className="rounded-xl bg-violet-600/80 hover:bg-violet-600 border border-violet-400/20 px-5 py-2.5 text-sm font-medium text-white transition"
+      >
+        {d.notFound.goHome}
+      </Link>
+    </div>
+  );
+}
+
+export { BudgetPage as BudgetsPage };
+
+export function ModulePage({ title = "Module" }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-6 text-slate-200">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      <p className="mt-2 text-sm text-slate-400">
+        ეს მოდული მალე დაემატება.
       </p>
     </div>
   );

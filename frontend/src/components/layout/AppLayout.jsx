@@ -97,7 +97,12 @@ export default function AppLayout() {
   return (
     <div className="min-h-screen bg-[#090b14] text-white flex">
       <aside className="w-60 shrink-0 bg-[#0d101d] border-r border-white/10 flex flex-col">
-        <div className="h-16 px-5 flex items-center border-b border-white/10">
+        <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10">
+          <img
+            src="/logo.png"
+            alt="ExpenseTracker Logo"
+            className="h-9 w-auto rounded-lg object-contain"
+          />
           <span className="text-lg font-bold tracking-tight">
             Expense<span className="text-violet-400">Tracker</span>
           </span>
