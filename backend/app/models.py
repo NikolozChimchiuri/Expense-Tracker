@@ -153,3 +153,5 @@ class UserPreferences(Base):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     user = relationship("User", back_populates="preferences")
+    
+SavingsGoal = FinancialGoal
