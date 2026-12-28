@@ -15,6 +15,8 @@ import {
   Plus,
   LogOut,
   User,
+  Menu,
+  X,
 } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 
@@ -55,6 +57,7 @@ export default function AppLayout() {
   const nav = NAV_TEXT[lang];
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -71,7 +74,7 @@ export default function AppLayout() {
   const navItems = [
     { to: "/dashboard", label: nav.dashboard, icon: LayoutGrid },
     { to: "/transactions", label: nav.transactions, icon: ArrowLeftRight },
-    { to: "/budget", label: nav.budgets, icon: Wallet },
+    { to: "/budgets", label: nav.budgets, icon: Wallet },
     { to: "/goals", label: nav.goals, icon: Target },
     { to: "/analytics", label: nav.analytics, icon: BarChart3 },
     { to: "/reports", label: nav.reports, icon: FileText },
@@ -95,26 +98,48 @@ export default function AppLayout() {
   const currentSlug = location.pathname.replace("/", "") || "dashboard";
 
   return (
-    <div className="min-h-screen bg-[#090b14] text-white flex">
-      <aside className="w-60 shrink-0 bg-[#0d101d] border-r border-white/10 flex flex-col">
-        <div className="h-16 px-5 flex items-center gap-3 border-b border-white/10">
-          <img
-            src="/logo.png"
-            alt="ExpenseTracker Logo"
-            className="h-9 w-auto rounded-lg object-contain"
-          />
-          <span className="text-lg font-bold tracking-tight">
-            Expense<span className="text-violet-400">Tracker</span>
-          </span>
+    <div className="min-h-screen bg-[#090b14] text-white flex overflow-x-hidden">
+      {mobileMenuOpen && (
+        <div
+          onClick={() => setMobileMenuOpen(false)}
+          className="fixed inset-0 z-30 bg-black/60 md:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 w-64 shrink-0 bg-[#0d101d] border-r border-white/10 flex flex-col transition-transform duration-200 md:static md:w-60 md:translate-x-0 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="h-16 px-4 md:px-5 flex items-center justify-between gap-2 border-b border-white/10">
+          <div className="flex items-center gap-3 min-w-0">
+            <img
+              src="/logo.png"
+              alt="SpendPulse Logo"
+              className="h-9 w-auto rounded-lg object-contain shrink-0"
+            />
+            <span className="text-lg font-bold tracking-tight truncate">
+              Spend<span className="text-violet-400">Pulse</span>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="md:hidden h-8 w-8 rounded-lg flex items-center justify-center text-gray-400 hover:text-white hover:bg-white/10 shrink-0"
+            aria-label="Close menu"
+          >
+            <X size={18} />
+          </button>
         </div>
 
-        <nav className="flex-1 p-3 space-y-1">
+        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
           {filteredItems.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
                 key={item.to}
                 to={item.to}
+                onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
                     isActive
@@ -123,8 +148,8 @@ export default function AppLayout() {
                   }`
                 }
               >
-                <Icon size={18} />
-                <span>{item.label}</span>
+                <Icon size={18} className="shrink-0" />
+                <span className="truncate">{item.label}</span>
               </NavLink>
             );
           })}
@@ -132,26 +157,37 @@ export default function AppLayout() {
       </aside>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 px-6 bg-[#0d101d]/80 backdrop-blur border-b border-white/10 flex items-center justify-between gap-4">
-          <div className="relative w-full max-w-sm">
-            <Search
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
-            />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={nav.search}
-              className="w-full rounded-xl bg-[#090b14] border border-white/10 pl-9 pr-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500"
-            />
+        <header className="sticky top-0 z-20 h-16 px-3 sm:px-6 bg-[#0d101d]/90 backdrop-blur border-b border-white/10 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 min-w-0 flex-1 max-w-sm">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-200 shrink-0"
+              aria-label="Open menu"
+            >
+              <Menu size={18} />
+            </button>
+
+            <div className="relative flex-1 min-w-0">
+              <Search
+                size={16}
+                className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500"
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={nav.search}
+                className="w-full min-w-0 rounded-xl bg-[#090b14] border border-white/10 pl-9 pr-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-violet-500"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={toggleLanguage}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-semibold text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 px-2.5 sm:px-3 py-2 text-xs font-semibold text-white transition"
             >
               <Globe size={15} className="text-violet-400" />
               <span>{lang === "en" ? "KA" : "EN"}</span>
@@ -160,23 +196,23 @@ export default function AppLayout() {
             <button
               type="button"
               onClick={() => navigate("/transactions")}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600/80 hover:bg-violet-600 border border-violet-400/20 px-3.5 py-2 text-xs font-medium text-white transition"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-violet-600/80 hover:bg-violet-600 border border-violet-400/20 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-white transition"
             >
               <Plus size={15} />
-              <span>{nav.add}</span>
+              <span className="hidden sm:inline">{nav.add}</span>
             </button>
 
             <button
               type="button"
               onClick={() => navigate("/notifications")}
-              className="h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-300 transition"
+              className="hidden sm:flex h-9 w-9 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 items-center justify-center text-gray-300 transition"
             >
               <Bell size={16} />
             </button>
 
-            <div className="hidden sm:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300">
+            <div className="hidden lg:flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-gray-300">
               <User size={14} className="text-gray-400" />
-              <span>{userEmail}</span>
+              <span className="truncate max-w-[160px]">{userEmail}</span>
             </div>
 
             <button
@@ -189,9 +225,9 @@ export default function AppLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-6 overflow-y-auto">
-          <div className="text-xs text-gray-500 mb-4">
-            ExpenseTracker / <span className="text-violet-400">{currentSlug}</span>
+        <main className="flex-1 min-w-0 p-4 sm:p-6 overflow-y-auto overflow-x-hidden">
+          <div className="text-xs text-gray-500 mb-4 truncate">
+            SpendPulse / <span className="text-violet-400">{currentSlug}</span>
           </div>
           <Outlet />
         </main>
